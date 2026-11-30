@@ -1,6 +1,6 @@
 {
   "name": "voxmiko-studio",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "description": "A focused real-time microphone processor tuned for FIFINE AM8.",
   "main": "main.js",
   "author": "VoxMiko Studio",

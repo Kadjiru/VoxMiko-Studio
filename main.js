@@ -12,6 +12,7 @@ const RENDERER_ROOT = path.join(__dirname, 'renderer');
 const UPDATE_REPOSITORY = 'Kadjiru/VoxMiko-Studio';
 const UPDATE_API = `https://api.github.com/repos/${UPDATE_REPOSITORY}/releases?per_page=10`;
 let mainWindow;
+let mikoWindow;
 let availableUpdate;
 let downloadedUpdate;
 let updateDownloadPromise;
@@ -284,8 +285,41 @@ function createWindow() {
   mainWindow.on('maximize', () => mainWindow?.webContents.send('window:maximized', true));
   mainWindow.on('unmaximize', () => mainWindow?.webContents.send('window:maximized', false));
   mainWindow.on('closed', () => {
+    if (mikoWindow && !mikoWindow.isDestroyed()) mikoWindow.close();
     mainWindow = undefined;
   });
+}
+
+function createMikoWindow() {
+  if (mikoWindow && !mikoWindow.isDestroyed()) {
+    if (mikoWindow.isMinimized()) mikoWindow.restore();
+    mikoWindow.show();
+    mikoWindow.focus();
+    return;
+  }
+  mikoWindow = new BrowserWindow({
+    width: 430,
+    height: 680,
+    minWidth: 380,
+    minHeight: 540,
+    show: false,
+    frame: false,
+    backgroundColor: '#090a12',
+    title: 'Мико · VoxMiko',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+    },
+  });
+  mikoWindow.setMenu(null);
+  mikoWindow.loadURL(`${APP_ORIGIN}/miko.html`);
+  mikoWindow.once('ready-to-show', () => { mikoWindow?.center(); mikoWindow?.show(); });
+  mikoWindow.webContents.on('will-navigate', (event, url) => { if (!url.startsWith(`${APP_ORIGIN}/`)) event.preventDefault(); });
+  mikoWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  mikoWindow.on('closed', () => { mikoWindow = undefined; });
 }
 
 function registerIpc() {
@@ -294,6 +328,16 @@ function registerIpc() {
     if (action === 'minimize') mainWindow.minimize();
     if (action === 'maximize') mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize();
     if (action === 'close') mainWindow.close();
+  });
+
+  ipcMain.on('miko:open', (event) => {
+    if (isTrustedSender(event)) createMikoWindow();
+  });
+
+  ipcMain.on('miko:window-control', (event, action) => {
+    if (!isTrustedSender(event) || !mikoWindow || mikoWindow.isDestroyed()) return;
+    if (action === 'minimize') mikoWindow.minimize();
+    if (action === 'close') mikoWindow.close();
   });
 
   ipcMain.handle('app:version', (event) => (isTrustedSender(event) ? app.getVersion() : ''));

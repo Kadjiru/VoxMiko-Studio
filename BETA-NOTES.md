@@ -1,8 +1,11 @@
-# VoxMiko Studio 0.1.0-beta.1 — Experimental
+# VoxMiko Studio 0.1.0-beta.2 — Experimental
 
 This is the first public test build intended to validate microphone capture, the processing chain, device compatibility, and the interface on Windows x64.
 
 ## Included
+
+- Miko Local Expert AI: an offline microphone assistant with a compact intent classifier, DSP diagnostics, confirmed one-click actions, detachable window, and bounded adaptive memory.
+- Miko does not use GPT, paid APIs, cloud inference, or stored audio. Learning is limited to explicit feedback and accepted actions.
 
 - Automatic audio startup and Low Latency mode with a minimum Web Audio buffer request.
 - Adaptive three-band Noise Reduction, gate, EQ, de-esser, compressor, Bass Foundation, Air Exciter, voice FX, reverb/delay, and limiter.

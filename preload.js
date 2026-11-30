@@ -12,6 +12,10 @@ contextBridge.exposeInMainWorld('voxMikoDesktop', {
     return () => ipcRenderer.removeListener('window:maximized', listener);
   },
   getVersion: () => ipcRenderer.invoke('app:version'),
+  openMikoWindow: () => ipcRenderer.send('miko:open'),
+  mikoWindowControl: (action) => {
+    if (['minimize', 'close'].includes(action)) ipcRenderer.send('miko:window-control', action);
+  },
   checkForUpdates: () => ipcRenderer.invoke('update:check'),
   downloadUpdate: () => ipcRenderer.invoke('update:download'),
   installUpdate: () => ipcRenderer.invoke('update:install'),

@@ -1,7 +1,9 @@
 import { AudioEngine, clamp } from './audio-engine.js';
+import { MikoBrain, mikoActionLabel } from './miko-core.js';
 
 const STORAGE_KEY = 'voxmiko-state-v1';
 const engine = new AudioEngine();
+const mikoBrain = new MikoBrain();
 
 const DEFAULT_PARAMS = Object.freeze({
   inputGain: 0,
@@ -166,11 +168,14 @@ let recordStartedAt = 0;
 let recordTimer = 0;
 let calibrationRunning = false;
 let startupAudio = null;
+let mikoChannel = null;
+let mikoDiagnosticTimer = 0;
 
 function loadState() {
   const fallback = {
     params: { ...DEFAULT_PARAMS }, enabled: { ...DEFAULT_ENABLED }, theme: 'sakura',
-    anime: true, motion: true, sound: true, autoStartAudio: true, lowLatency: true, autoUpdate: true, deviceId: '', activePresetId: 'am8-natural', customPresets: [],
+    anime: true, motion: true, sound: true, autoStartAudio: true, lowLatency: true, autoUpdate: true,
+    mikoEnabled: true, mikoProactive: true, deviceId: '', activePresetId: 'am8-natural', customPresets: [],
   };
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -635,6 +640,174 @@ async function handleUpdateAction() {
   }
 }
 
+function getMikoContext() {
+  const select = document.querySelector('#inputDevice');
+  return {
+    running: engine.running,
+    deviceLabel: select?.selectedOptions?.[0]?.textContent || '',
+    profile: document.querySelector('#activePresetLabel')?.textContent || 'Пользовательский',
+    lowLatency: state.lowLatency,
+    params: { ...state.params },
+    enabled: { ...state.enabled },
+    metrics: engine.getMetrics(),
+  };
+}
+
+function updateMikoMemoryLabel() {
+  const stats = mikoBrain.memoryStats();
+  const size = stats.bytes < 1024 ? `${stats.bytes} Б` : `${(stats.bytes / 1024).toFixed(1)} КБ`;
+  document.querySelectorAll('[data-miko-memory]').forEach((label) => { label.textContent = `Память ${size} · ${stats.facts} связей`; });
+  mikoChannel?.postMessage({ type: 'memory', stats: { ...stats, size } });
+}
+
+function setMikoOpen(open) {
+  const hud = document.querySelector('#mikoHud');
+  if (!hud || !state.mikoEnabled) return;
+  hud.classList.toggle('is-open', open);
+  document.querySelector('#mikoPanel').hidden = !open;
+  document.querySelector('#mikoLauncher').setAttribute('aria-expanded', String(open));
+  if (open) {
+    hud.classList.remove('has-advice');
+    document.querySelector('#mikoAdviceBubble').hidden = true;
+    window.setTimeout(() => document.querySelector('#mikoInput')?.focus(), 60);
+  }
+}
+
+function appendMikoMessage(role, text, options = {}) {
+  const log = document.querySelector('#mikoMessages');
+  if (!log) return;
+  const item = document.createElement('article');
+  item.className = `miko-message miko-message--${role}`;
+  const copy = document.createElement('p'); copy.textContent = text;
+  item.append(copy);
+  if (Array.isArray(options.actions) && options.actions.length) {
+    const actions = document.createElement('div'); actions.className = 'miko-message-actions';
+    options.actions.forEach((actionId) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.dataset.mikoAction = actionId; button.textContent = mikoActionLabel(actionId);
+      actions.append(button);
+    });
+    item.append(actions);
+  }
+  if (role === 'assistant' && options.id) {
+    const feedback = document.createElement('div'); feedback.className = 'miko-feedback';
+    const label = document.createElement('span'); label.textContent = 'Это помогло?';
+    const yes = document.createElement('button'); yes.type = 'button'; yes.textContent = 'Да'; yes.dataset.mikoFeedback = 'yes'; yes.dataset.exchangeId = options.id;
+    const no = document.createElement('button'); no.type = 'button'; no.textContent = 'Нет'; no.dataset.mikoFeedback = 'no'; no.dataset.exchangeId = options.id;
+    feedback.append(label, yes, no); item.append(feedback);
+  }
+  log.append(item);
+  while (log.children.length > 24) log.firstElementChild?.remove();
+  log.scrollTop = log.scrollHeight;
+}
+
+function serialiseMikoResponse(response, requestId = '') {
+  return {
+    type: 'response', requestId, id: response.id, text: response.text,
+    intent: response.intent, confidence: response.confidence,
+    actions: response.actions.map((id) => ({ id, label: mikoActionLabel(id) })),
+  };
+}
+
+function askMiko(text, { requestId = '', mirror = true } = {}) {
+  const query = String(text || '').trim().slice(0, 500);
+  if (!query) return null;
+  if (mirror) appendMikoMessage('user', query);
+  const response = mikoBrain.respond(query, getMikoContext());
+  if (mirror) appendMikoMessage('assistant', response.text, { id: response.id, actions: response.actions });
+  updateMikoMemoryLabel();
+  mikoChannel?.postMessage(serialiseMikoResponse(response, requestId));
+  return response;
+}
+
+async function executeMikoAction(actionId, { announce = true } = {}) {
+  let message = 'Готово.';
+  switch (actionId) {
+    case 'start-audio':
+      if (!engine.running) await startEngine();
+      message = engine.running ? 'Аудиотракт запущен. Я продолжу наблюдать за уровнями.' : 'Запуск не удался — проверьте разрешение микрофона Windows.';
+      break;
+    case 'refresh-devices': {
+      const devices = await refreshDevices(document.querySelector('#inputDevice').value);
+      message = devices.length ? `Нашла входов: ${devices.length}. Выбран ${document.querySelector('#inputDevice').selectedOptions[0]?.textContent}.` : 'Входы не найдены. Переподключите USB и проверьте доступ Windows.';
+      break;
+    }
+    case 'open-profiles': switchView('profiles'); setMikoOpen(false); message = 'Открыла библиотеку профилей.'; break;
+    case 'run-calibration':
+      setMikoOpen(false); document.querySelector('#calibrationDialog').showModal(); message = 'Калибровка готова. Начните с трёх секунд тишины.'; break;
+    case 'reduce-input':
+      setParam('inputGain', clamp(state.params.inputGain - 3, -24, 18)); message = `Trim уменьшен до ${state.params.inputGain.toFixed(1)} dB.`; break;
+    case 'boost-input':
+      setParam('inputGain', clamp(state.params.inputGain + 2, -24, 18)); message = `Trim увеличен до ${state.params.inputGain.toFixed(1)} dB. Проверьте громкую фразу.`; break;
+    case 'reduce-noise': {
+      const target = state.params.noiseReduction > 15 ? 12 : Math.min(15, state.params.noiseReduction + 3);
+      setParam('noiseReduction', target); setModule('denoise', true); message = `Noise Reduction установлен на ${target.toFixed(0)} dB.`; break;
+    }
+    case 'soften-gate':
+      setParam('gateThreshold', Math.max(-60, state.params.gateThreshold - 4)); message = `Gate смягчён до ${state.params.gateThreshold.toFixed(0)} dB.`; break;
+    case 'enable-low-latency':
+      state.lowLatency = true; document.querySelector('#lowLatencyToggle').checked = true; saveState();
+      if (engine.running) { await stopEngine(); await startEngine(); }
+      message = 'Low Latency включён. Pitch-shift обходится, основные DSP-модули активны.'; break;
+    case 'tame-sibilance':
+      setModule('deesser', true); setParam('deEssAmount', Math.min(0.78, state.params.deEssAmount + 0.12)); message = `De-Esser Amount: ${Math.round(state.params.deEssAmount * 100)}%.`; break;
+    case 'open-plugins': switchView('plugins'); setMikoOpen(false); message = 'Открыла стойку плагинов.'; break;
+    case 'open-voice': switchView('voice'); setMikoOpen(false); message = 'Открыла Voice Forge.'; break;
+    case 'record-test':
+      switchView('studio'); setMikoOpen(false); document.querySelector('#recordButton').classList.add('is-attention');
+      window.setTimeout(() => document.querySelector('#recordButton').classList.remove('is-attention'), 3000);
+      message = 'Открыла студию и подсветила запись. Запишите одинаковую фразу на 10–20 секунд.'; break;
+    case 'check-update': switchView('settings'); setMikoOpen(false); await checkForUpdates(); message = 'Проверка канала обновлений завершена.'; break;
+    default: message = 'Это действие пока недоступно.'; break;
+  }
+  mikoBrain.recordAction(actionId);
+  updateMikoMemoryLabel();
+  if (announce) appendMikoMessage('assistant', message);
+  mikoChannel?.postMessage({ type: 'action-result', actionId, message, context: getMikoContext() });
+  return message;
+}
+
+function initialiseMikoChannel() {
+  if (!('BroadcastChannel' in window)) return;
+  mikoChannel = new BroadcastChannel('voxmiko-miko');
+  mikoChannel.addEventListener('message', async (event) => {
+    const data = event.data || {};
+    if (data.type === 'ready' || data.type === 'request-context') {
+      mikoChannel.postMessage({ type: 'snapshot', context: getMikoContext(), recent: mikoBrain.getRecent().slice(-8) });
+      updateMikoMemoryLabel();
+    }
+    if (data.type === 'query') askMiko(data.text, { requestId: data.requestId, mirror: true });
+    if (data.type === 'action') await executeMikoAction(data.actionId, { announce: true });
+    if (data.type === 'feedback') { mikoBrain.feedback(data.exchangeId, Boolean(data.helpful)); updateMikoMemoryLabel(); }
+  });
+}
+
+function runMikoDiagnostics() {
+  if (!state.mikoEnabled || !state.mikoProactive) return;
+  const advice = mikoBrain.diagnose(getMikoContext());
+  if (!advice) return;
+  appendMikoMessage('assistant', advice.text, { actions: advice.actions });
+  const bubble = document.querySelector('#mikoAdviceBubble');
+  bubble.querySelector('span').textContent = advice.text;
+  bubble.hidden = false;
+  document.querySelector('#mikoHud').classList.add('has-advice');
+  mikoChannel?.postMessage({ type: 'advice', text: advice.text, actions: advice.actions.map((id) => ({ id, label: mikoActionLabel(id) })) });
+}
+
+function initialiseMikoAssistant() {
+  const hud = document.querySelector('#mikoHud');
+  hud.hidden = !state.mikoEnabled;
+  document.querySelector('#mikoToggle').checked = state.mikoEnabled;
+  document.querySelector('#mikoProactiveToggle').checked = state.mikoProactive;
+  const recent = mikoBrain.getRecent().slice(-6);
+  if (recent.length) recent.forEach((message) => appendMikoMessage(message.role === 'miko' ? 'assistant' : 'user', message.text));
+  else appendMikoMessage('assistant', 'Я Мико. Работаю полностью локально и могу помочь настроить микрофон, плагины, задержку и профили. Спросите меня о звуке.');
+  updateMikoMemoryLabel();
+  initialiseMikoChannel();
+  window.clearInterval(mikoDiagnosticTimer);
+  mikoDiagnosticTimer = window.setInterval(runMikoDiagnostics, 5000);
+}
+
 function playStartupSound() {
   if (!state.sound) return;
   try {
@@ -784,6 +957,44 @@ function bindEvents() {
   window.voxMikoDesktop?.onUpdateProgress?.(({ percent, received, total }) => {
     setUpdateProgress(percent, total ? `Скачано ${formatBytes(received)} из ${formatBytes(total)}` : `Скачано ${formatBytes(received)}`);
   });
+  document.querySelector('#mikoLauncher').addEventListener('click', () => setMikoOpen(!document.querySelector('#mikoHud').classList.contains('is-open')));
+  document.querySelector('#mikoClose').addEventListener('click', () => setMikoOpen(false));
+  document.querySelector('#mikoAdviceBubble').addEventListener('click', () => setMikoOpen(true));
+  document.querySelector('#mikoDetach').addEventListener('click', () => window.voxMikoDesktop?.openMikoWindow?.());
+  document.querySelector('#mikoForm').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const input = document.querySelector('#mikoInput');
+    const query = input.value.trim();
+    if (!query) return;
+    input.value = '';
+    askMiko(query);
+  });
+  document.querySelectorAll('[data-miko-prompt]').forEach((button) => button.addEventListener('click', () => askMiko(button.dataset.mikoPrompt)));
+  document.querySelector('#mikoMessages').addEventListener('click', async (event) => {
+    const action = event.target.closest('[data-miko-action]');
+    if (action) { action.disabled = true; await executeMikoAction(action.dataset.mikoAction); }
+    const feedback = event.target.closest('[data-miko-feedback]');
+    if (feedback) {
+      mikoBrain.feedback(feedback.dataset.exchangeId, feedback.dataset.mikoFeedback === 'yes');
+      feedback.parentElement.querySelectorAll('button').forEach((button) => { button.disabled = true; });
+      feedback.parentElement.querySelector('span').textContent = 'Запомнила';
+      updateMikoMemoryLabel();
+    }
+  });
+  document.querySelector('#mikoToggle').addEventListener('change', (event) => {
+    state.mikoEnabled = event.target.checked;
+    document.querySelector('#mikoHud').hidden = !state.mikoEnabled;
+    if (!state.mikoEnabled) setMikoOpen(false);
+    saveState();
+  });
+  document.querySelector('#mikoProactiveToggle').addEventListener('change', (event) => { state.mikoProactive = event.target.checked; saveState(); });
+  document.querySelector('#mikoResetMemory').addEventListener('click', () => {
+    if (!window.confirm('Сбросить обученную память Мико? Настройки звука и пресеты не изменятся.')) return;
+    mikoBrain.resetMemory();
+    document.querySelector('#mikoMessages').replaceChildren();
+    appendMikoMessage('assistant', 'Память очищена. Начинаю знакомство заново — настройки звука я не меняла.');
+    updateMikoMemoryLabel();
+  });
   document.querySelector('#calibrateButton').addEventListener('click', () => document.querySelector('#calibrationDialog').showModal());
   document.querySelector('#closeCalibration').addEventListener('click', () => { if (!calibrationRunning) document.querySelector('#calibrationDialog').close(); });
   document.querySelector('#startCalibration').addEventListener('click', runCalibration);
@@ -797,7 +1008,9 @@ function bindEvents() {
     toast('Снимок сохранён', name.trim(), 'success');
   });
   navigator.mediaDevices?.addEventListener?.('devicechange', () => refreshDevices(document.querySelector('#inputDevice').value));
-  window.addEventListener('beforeunload', () => { cancelAnimationFrame(animationFrame); engine.stop(); });
+  window.addEventListener('beforeunload', () => {
+    cancelAnimationFrame(animationFrame); window.clearInterval(mikoDiagnosticTimer); mikoChannel?.close(); engine.stop();
+  });
 }
 
 async function initialise() {
@@ -840,6 +1053,8 @@ async function initialise() {
     document.querySelector('#versionLabel').textContent = `v${version} · EXPERIMENTAL`;
     document.querySelector('#currentUpdateVersion').textContent = `v${version}`;
   }
+  boot(92, 'Запуск локального помощника Мико…');
+  initialiseMikoAssistant();
   drawEq(); animate();
   boot(100, 'Студия готова');
   await wait(520);

@@ -1,2 +1,2 @@
-576061fe145b128c7738fb9cae7d69a336ee21b1de48ff795adcf04cfbdf4083  VoxMiko-Studio-0.1.0-beta.1-win-x64-portable.zip
-0d22387028a985f925141f9aeb7f542eb93944fbb7994886d48cfc900f1f2243  VoxMiko-Studio-0.1.0-beta.1-win-x64-setup.exe
+222a3952e2082fab95291d9de0a7f1d3e273d156fa77433c533f2d0a1b1ffa32  VoxMiko-Studio-0.1.0-beta.2-win-x64-portable.zip
+eb56b04cbf301e175cbead09820dbd950f4504107a445ac26ac9a2d197383938  VoxMiko-Studio-0.1.0-beta.2-win-x64-setup.exe

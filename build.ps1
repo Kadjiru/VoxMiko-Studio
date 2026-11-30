@@ -57,7 +57,7 @@ $sourceExe = Join-Path $appDist 'electron.exe'
 $targetExe = Join-Path $appDist 'VoxMiko Studio.exe'
 Move-Item -LiteralPath $sourceExe -Destination $targetExe
 
-$portableZip = Join-Path $distRoot 'VoxMiko-Studio-0.1.0-beta.1-win-x64-portable.zip'
+$portableZip = Join-Path $distRoot 'VoxMiko-Studio-0.1.0-beta.2-win-x64-portable.zip'
 if (Test-Path -LiteralPath $portableZip) { Remove-Item -LiteralPath $portableZip -Force }
 Compress-Archive -Path $appDist -DestinationPath $portableZip -CompressionLevel Optimal
 
@@ -83,13 +83,13 @@ $iscc = $innoCandidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } |
 if ($iscc) {
   & $iscc (Join-Path $projectRoot 'installer\VoxMiko.iss')
   if ($LASTEXITCODE -ne 0) { throw "Inno Setup compiler failed with exit code $LASTEXITCODE." }
-  Write-Host "Installer complete: $(Join-Path $distRoot 'VoxMiko-Studio-0.1.0-beta.1-win-x64-setup.exe')"
+  Write-Host "Installer complete: $(Join-Path $distRoot 'VoxMiko-Studio-0.1.0-beta.2-win-x64-setup.exe')"
 } else {
   Write-Warning 'Inno Setup 7 was not found. Portable ZIP was created; install Inno Setup 7 and rerun build.ps1 to create the styled installer.'
 }
 
 $artifacts = @($portableZip)
-$setupPath = Join-Path $distRoot 'VoxMiko-Studio-0.1.0-beta.1-win-x64-setup.exe'
+$setupPath = Join-Path $distRoot 'VoxMiko-Studio-0.1.0-beta.2-win-x64-setup.exe'
 if (Test-Path -LiteralPath $setupPath) { $artifacts += $setupPath }
 $checksumLines = foreach ($artifact in $artifacts) {
   $hash = (Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant()

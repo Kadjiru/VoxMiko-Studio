@@ -1,18 +1,18 @@
 # VoxMiko Studio
 
-> **Версия 0.1.0-beta.1 · Experimental.** Это публичный тестовый билд. Используйте наушники для мониторинга и обязательно сделайте короткую запись перед стримом, звонком или эфиром.
+> **Версия 0.1.0-beta.2 · Experimental.** Это публичный тестовый билд. Используйте наушники для мониторинга и обязательно сделайте короткую запись перед стримом, звонком или эфиром.
 
 VoxMiko Studio — локальное Windows-приложение для точной настройки микрофона в реальном времени. Проект создаётся прежде всего для **FIFINE AM8**, но включает стартовые профили популярных микрофонов FIFINE и подходит для других USB-микрофонов и аудиоинтерфейсов. Вся обработка выполняется на компьютере: аудио не отправляется в облако.
 
 ## Установка без аккаунта GitHub
 
 1. Откройте публичную страницу **Releases** репозитория VoxMiko Studio.
-2. В последнем beta-релизе скачайте `VoxMiko-Studio-0.1.0-beta.1-win-x64-setup.exe`. Вход в GitHub не нужен.
+2. В последнем beta-релизе скачайте `VoxMiko-Studio-0.1.0-beta.2-win-x64-setup.exe`. Вход в GitHub не нужен.
 3. Запустите установщик, ознакомьтесь с предупреждением Experimental и выберите папку. Права администратора для установки текущему пользователю не нужны.
 4. После установки запустите VoxMiko Studio из меню «Пуск» или отмеченного в установщике ярлыка.
 5. Windows SmartScreen может показать предупреждение, потому что экспериментальная сборка пока не подписана коммерческим сертификатом. Продолжайте только если архив получен из официального релиза этого репозитория.
 
-Portable-вариант также доступен в `VoxMiko-Studio-0.1.0-beta.1-win-x64-portable.zip`. Не запускайте portable EXE прямо внутри ZIP: рядом с ним должны оставаться папка `resources` и DLL-файлы Electron.
+Portable-вариант также доступен в `VoxMiko-Studio-0.1.0-beta.2-win-x64-portable.zip`. Не запускайте portable EXE прямо внутри ZIP: рядом с ним должны оставаться папка `resources` и DLL-файлы Electron.
 
 ## Первый запуск
 
@@ -36,6 +36,20 @@ VoxMiko проверяет публичные Releases репозитория `K
 - `SHA256SUMS.txt` со строкой SHA-256 для этого установщика.
 
 Если GitHub недоступен, приложение продолжает полностью работать офлайн. Проверку можно повторить вручную в **Настройки → Обновления VoxMiko**.
+
+## Мико · локальный персональный помощник
+
+Мико — компактный экспертный ИИ, созданный специально для VoxMiko Studio. Он не использует GPT, платные API, облачную обработку или сторонний аккаунт. Помощник доступен как ненавязчивый HUD в правом нижнем углу и как отдельное окно.
+
+- локальный классификатор понимает вопросы о шуме, задержке, драйверах, профилях, компрессии, сибилянтах, Voice FX и обновлениях;
+- экспертная база объясняет причину проблемы с учётом текущего пресета и параметров;
+- диагностический слой наблюдает за DSP-метриками и сообщает только об устойчивом перегрузе, чрезмерной компрессии, жёстком Gate или остановленном тракте;
+- действия применяются только после нажатия пользователя — Мико не меняет звук самостоятельно;
+- онлайн-обучение учитывает ответы «Да/Нет» и выбранные действия;
+- память хранит агрегаты, до 96 обученных токен-связей и не более 14 коротких сообщений. Аудио не сохраняется;
+- память можно полностью очистить отдельно от пресетов и настроек звука.
+
+Это не универсальный чат-бот для любых тем: Мико намеренно умна в рамках микрофона и приложения. Такой подход занимает десятки килобайт вместо гигабайтных весов локальной языковой модели.
 
 ## Первичная настройка FIFINE AM8
 
@@ -103,13 +117,13 @@ VoxMiko проверяет публичные Releases репозитория `K
 - **Voice Forge** — Robot, saturation и экспериментальный pitch.
 - **Brickwall Guard** — финальное ограничение пиков.
 
-Сторонние VST3/AU/DLL-плагины в beta 1 не загружаются: встроенная стойка образует заранее проверенную цепочку и устанавливается вместе с приложением.
+Сторонние VST3/AU/DLL-плагины в beta 2 не загружаются: встроенная стойка образует заранее проверенную цепочку и устанавливается вместе с приложением.
 
 Noise Reduction и Gate решают разные задачи: первый многополосно ослабляет устойчивый фон даже между звуками речи, второй закрывает канал в паузах. Ни один алгоритм не способен идеально отделить голос от громкой клавиатуры, музыки или другого человека, поэтому правильная дистанция и умеренный аппаратный gain остаются важнее сильной обработки.
 
 Статус **LIVE** означает, что приложение открыло микрофон и локальная DSP-цепочка работает. Статус **ГОТОВ** означает ручную остановку, а не неисправность аудиодрайвера. Автозапуск можно отключить в настройках.
 
-## Ограничения beta 1
+## Ограничения beta 2
 
 - Нет системного виртуального микрофона. Обработанный звук пока доступен для мониторинга и записи внутри VoxMiko.
 - Pitch и Robot — экспериментальные real-time алгоритмы. В Low Latency pitch-shift обходится; в Balanced сильные значения могут добавить 20–45 ms задержки и слышимые артефакты.
@@ -123,7 +137,7 @@ Noise Reduction и Gate решают разные задачи: первый м�
 
 ## Technical summary (English)
 
-> **0.1.0-beta.1 · Experimental test build.** Use headphones for live monitoring and make a short test recording before a stream or call.
+> **0.1.0-beta.2 · Experimental test build.** Use headphones for live monitoring and make a short test recording before a stream or call.
 
 VoxMiko Studio is a Windows desktop microphone processor designed around the FIFINE AM8, while remaining useful with other USB and audio-interface microphones.
 
@@ -137,6 +151,7 @@ VoxMiko Studio is a Windows desktop microphone processor designed around the FIF
 - processed WebM/Opus recording;
 - Sakura Pulse, Midnight Rack, and Polar Light themes;
 - independently switchable anime artwork;
+- Miko Local Expert AI with offline intent classification, bounded adaptive memory, DSP diagnostics, an in-app HUD, and a detachable window;
 - built-in Russian function handbook and optional original startup/installer sound design;
 - automatic GitHub Release checks, background download, mandatory SHA-256 verification, and a user-confirmed styled update installer;
 - preset import/export.
@@ -161,7 +176,7 @@ The first build processes and monitors audio inside VoxMiko and can save the pro
 
 - The build is unsigned, so Windows SmartScreen may show a warning.
 - Low Latency mode bypasses pitch-shift; Balanced mode can add 20–45 ms with strong pitch settings.
-- There is no system-wide virtual microphone in beta 1.
+- There is no system-wide virtual microphone in beta 2.
 - Processed recording is WebM/Opus; WAV export is planned.
 - Always use headphones for monitoring to avoid acoustic feedback.
 

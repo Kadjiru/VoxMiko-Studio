@@ -353,7 +353,7 @@
         </section>
 
         <section class="view" data-view="settings">
-          <div class="view-heading"><div><p class="eyebrow">APPEARANCE & SYSTEM</p><h2>Настройки</h2></div><span class="version-label" id="versionLabel">v0.1.0-beta.1 · EXPERIMENTAL</span></div>
+          <div class="view-heading"><div><p class="eyebrow">APPEARANCE & SYSTEM</p><h2>Настройки</h2></div><span class="version-label" id="versionLabel">v0.1.0-beta.2 · EXPERIMENTAL</span></div>
           <div class="settings-grid">
             <section class="settings-card panel settings-card--wide"><header><div><small>ВНЕШНИЙ ВИД</small><h3>Темы интерфейса</h3></div></header>
               <div class="theme-grid">
@@ -365,7 +365,7 @@
             <section class="settings-card panel settings-card--wide update-card" id="updateCard">
               <header><div><small>SECURE UPDATE CHANNEL</small><h3>Обновления VoxMiko</h3></div><label class="switch-control"><span><b>Автоматически</b></span><input type="checkbox" id="autoUpdateToggle" checked /><i></i></label></header>
               <div class="update-layout">
-                <div><div class="update-version"><span>Установлено <b id="currentUpdateVersion">v0.1.0-beta.1</b></span><strong id="updateStatusChip">ГОТОВО</strong></div><p id="updateDescription">Приложение проверяет публичные GitHub Releases в фоне. Доступный установщик скачивается автоматически и запускается только после проверки SHA-256 и вашего подтверждения.</p></div>
+                <div><div class="update-version"><span>Установлено <b id="currentUpdateVersion">v0.1.0-beta.2</b></span><strong id="updateStatusChip">ГОТОВО</strong></div><p id="updateDescription">Приложение проверяет публичные GitHub Releases в фоне. Доступный установщик скачивается автоматически и запускается только после проверки SHA-256 и вашего подтверждения.</p></div>
                 <div class="update-actions"><button type="button" class="button button--ghost" id="checkUpdateButton">Проверить сейчас</button><button type="button" class="button button--primary" id="updateActionButton" data-action="download" hidden>Скачать обновление</button></div>
               </div>
               <div class="update-progress" id="updateProgress" hidden><div><i></i></div><span>Ожидание загрузки</span><b>0%</b></div>
@@ -376,11 +376,44 @@
             <section class="settings-card panel"><header><div><small>ЗВУК ИНТЕРФЕЙСА</small><h3>Startup chime</h3></div><label class="switch-control"><input type="checkbox" id="soundToggle" checked /><i></i></label></header><p>Короткий оригинальный сигнал при запуске студии. Не влияет на микрофон, мониторинг и системную громкость.</p></section>
             <section class="settings-card panel"><header><div><small>ОБРАБОТКА</small><h3>Автозапуск аудио</h3></div><label class="switch-control"><input type="checkbox" id="autoStartToggle" checked /><i></i></label></header><p>Автоматически подключать выбранный микрофон и запускать DSP после загрузки. Ручная кнопка «Аудио» остаётся доступной.</p></section>
             <section class="settings-card panel"><header><div><small>ЗАДЕРЖКА</small><h3>Low Latency</h3></div><label class="switch-control"><input type="checkbox" id="lowLatencyToggle" checked /><i></i></label></header><p>Запрашивает минимальный системный буфер и отключает только pitch-shift, когда он требует накопления аудио. Для стримов и чатов рекомендуется включить.</p></section>
+            <section class="settings-card panel settings-card--wide miko-settings-card">
+              <header><div><small>LOCAL EXPERT AI</small><h3>Мико · персональный помощник</h3></div><label class="switch-control"><span><b>Включена</b></span><input type="checkbox" id="mikoToggle" checked /><i></i></label></header>
+              <p>Мико работает без GPT, API и облака. Локальный классификатор, экспертные правила и метрики DSP помогают разбирать шум, задержку, драйверы, профили и плагины. Аудио и полные записи диалогов не сохраняются.</p>
+              <div class="setting-row"><div><strong>Ненавязчивые подсказки</strong><p>Сообщать только об устойчивой проблеме: перегрузе, жёстком Gate, чрезмерной компрессии или остановленном тракте.</p></div><label class="switch-control"><input type="checkbox" id="mikoProactiveToggle" checked /><i></i></label></div>
+              <div class="setting-row"><div><strong>Сжатая обучаемая память</strong><p>Хранит агрегаты полезности, предпочитаемые действия и не более 14 коротких сообщений.</p></div><div class="miko-memory-control"><span data-miko-memory>Память —</span><button type="button" class="button button--ghost" id="mikoResetMemory">Сбросить память</button></div></div>
+            </section>
             <section class="settings-card panel settings-card--wide"><header><div><small>АУДИО</small><h3>Поведение мониторинга</h3></div></header><div class="setting-row"><div><strong>Защита от обратной связи</strong><p>Мониторинг всегда выключен при запуске и смене устройства.</p></div><span class="locked-chip">ВСЕГДА</span></div><div class="setting-row"><div><strong>Чистый захват</strong><p>VoxMiko отключает AGC, echo cancellation и системный denoise, затем применяет собственное адаптивное Noise Reduction в контролируемой цепочке.</p></div><span class="locked-chip">RAW + NR</span></div></section>
             <section class="settings-card panel settings-card--wide beta-notice"><header><div><small>0.1.0 BETA</small><h3>Экспериментальный билд</h3></div><span class="beta-chip">TEST BUILD</span></header><p>Проверяйте звук короткой записью перед стримом. Pitch/Robot могут давать артефакты; системный виртуальный микрофон пока не входит в сборку. Используйте наушники при включённом мониторинге.</p></section>
           </div>
         </section>
       </main>
+    </div>
+
+    <div class="miko-hud" id="mikoHud" hidden>
+      <button type="button" class="miko-advice-bubble" id="mikoAdviceBubble" hidden><strong>Мико заметила</strong><span></span></button>
+      <section class="miko-panel" id="mikoPanel" aria-label="Помощник Мико" hidden>
+        <header class="miko-panel-head">
+          <div class="miko-avatar"><img src="./assets/engineer.png" alt="Мико" /><i></i></div>
+          <div><small>LOCAL EXPERT AI</small><h2>Мико</h2><p>DSP assistant · offline</p></div>
+          <button type="button" id="mikoDetach" aria-label="Открыть Мико в отдельном окне">↗</button>
+          <button type="button" id="mikoClose" aria-label="Свернуть Мико">×</button>
+        </header>
+        <div class="miko-context-strip"><span><i></i> Слышу текущий тракт</span><b>Ничего не меняю без команды</b></div>
+        <div class="miko-messages" id="mikoMessages" aria-live="polite"></div>
+        <div class="miko-prompts" aria-label="Быстрые вопросы">
+          <button type="button" data-miko-prompt="Проверь мой звук">Проверить звук</button>
+          <button type="button" data-miko-prompt="Как убрать шум?">Убрать шум</button>
+          <button type="button" data-miko-prompt="Какой пресет выбрать?">Подобрать профиль</button>
+        </div>
+        <form class="miko-form" id="mikoForm">
+          <input type="text" id="mikoInput" maxlength="500" autocomplete="off" placeholder="Спросить Мико о звуке…" aria-label="Сообщение для Мико" />
+          <button type="submit" aria-label="Отправить">↑</button>
+        </form>
+        <footer><span id="mikoMemoryLabel" data-miko-memory>Память —</span><b>Без GPT · без облака</b></footer>
+      </section>
+      <button type="button" class="miko-launcher" id="mikoLauncher" aria-label="Открыть помощника Мико" aria-expanded="false">
+        <img src="./assets/engineer.png" alt="" /><span><b>MIKO</b><small>AI</small></span><i></i>
+      </button>
     </div>
 
     <dialog id="calibrationDialog" class="calibration-dialog">

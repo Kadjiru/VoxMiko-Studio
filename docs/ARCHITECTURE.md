@@ -10,6 +10,12 @@ There is no single EQ/compressor preset that is optimal for every voice, room, d
 
 Custom real-time processing runs in `AudioWorklet`, off the UI thread. Standard Web Audio nodes handle filters, dynamics, routing, analysis, and recording. The renderer has no Node.js access. Privileged file dialogs are exposed through a narrow, validated preload bridge.
 
+## Miko Local Expert AI
+
+Miko deliberately avoids a general-purpose language model. A small multinomial intent classifier is trained from the bundled Russian audio-support corpus at startup, then combined with deterministic DSP knowledge and live engine context. Explicit helpful/not-helpful feedback adjusts bounded token weights; accepted actions become compact preference counters. Persistence is capped to 96 learned token links and 14 short messages, stores no audio, and can be reset without touching presets.
+
+The main HUD owns the brain and engine actions. A detachable sandboxed BrowserWindow communicates through a same-origin BroadcastChannel, while privileged window creation remains behind a narrow IPC method. Proactive advice requires the same diagnostic condition across three checks, has a two-minute per-issue cooldown, and never changes parameters without a user action.
+
 ## Milestones
 
 1. **Core test build (0.1)** — automatic live capture, low-latency processing and plugin rack, meters, presets, calibration, recording, themes, secure updater, installer, and portable Windows package.

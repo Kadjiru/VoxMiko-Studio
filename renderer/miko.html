@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru" data-theme="sakura">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' voxmiko:; script-src 'self' voxmiko:; style-src 'self' voxmiko:; img-src 'self' voxmiko: data:; connect-src 'self' voxmiko:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <title>Мико · VoxMiko</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./miko-window.css" />
+  </head>
+  <body class="miko-window-body">
+    <header class="miko-window-titlebar">
+      <div><i></i><strong>MIKO</strong><span>LOCAL AI</span></div>
+      <nav><button type="button" data-miko-window="minimize" aria-label="Свернуть">—</button><button type="button" data-miko-window="close" aria-label="Закрыть">×</button></nav>
+    </header>
+    <main class="miko-window-shell">
+      <section class="miko-window-hero">
+        <div class="miko-window-portrait"><img src="./assets/engineer.png" alt="Мико" /><span></span></div>
+        <div><small>VOXMIKO SIGNAL ASSISTANT</small><h1>Мико</h1><p id="detachedContext">Подключаюсь к студии…</p></div>
+      </section>
+      <div class="miko-window-safety"><span><i></i> OFFLINE BRAIN</span><b>Изменения только по команде</b></div>
+      <section class="miko-window-messages" id="detachedMessages" aria-live="polite"></section>
+      <div class="miko-window-prompts">
+        <button type="button" data-prompt="Проверь мой звук">Диагностика</button>
+        <button type="button" data-prompt="Как убрать шум?">Шум</button>
+        <button type="button" data-prompt="Что ты запомнила?">Память</button>
+      </div>
+      <form class="miko-window-form" id="detachedForm">
+        <input type="text" id="detachedInput" maxlength="500" autocomplete="off" placeholder="Спросить о звуке, профиле или драйвере…" aria-label="Сообщение для Мико" />
+        <button type="submit" aria-label="Отправить">↑</button>
+      </form>
+      <footer><span id="detachedMemory">Компактная память</span><b>Без GPT · без облака</b></footer>
+    </main>
+    <script type="module" src="./miko-window.js"></script>
+  </body>
+</html>

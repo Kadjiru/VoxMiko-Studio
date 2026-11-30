@@ -1,5 +1,5 @@
 #define MyAppName "VoxMiko Studio"
-#define MyAppVersion "0.1.0-beta.1"
+#define MyAppVersion "0.1.0-beta.2"
 #define MyAppPublisher "VoxMiko Studio"
 #define MyAppExeName "VoxMiko Studio.exe"
 #define ProjectRoot SourcePath + "\.."
@@ -10,7 +10,7 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion} Experimental
 AppPublisher={#MyAppPublisher}
-VersionInfoVersion=0.1.0.1
+VersionInfoVersion=0.1.0.2
 VersionInfoDescription=VoxMiko Studio Experimental Beta
 DefaultDirName={localappdata}\Programs\VoxMiko Studio
 DefaultGroupName=VoxMiko Studio
@@ -20,7 +20,7 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#ProjectRoot}\dist
-OutputBaseFilename=VoxMiko-Studio-0.1.0-beta.1-win-x64-setup
+OutputBaseFilename=VoxMiko-Studio-0.1.0-beta.2-win-x64-setup
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern dark polar includetitlebar
@@ -58,7 +58,7 @@ Name: "{autodesktop}\VoxMiko Studio"; Filename: "{app}\{#MyAppExeName}"; Working
 Filename: "{app}\{#MyAppExeName}"; Description: "Запустить VoxMiko Studio"; Flags: nowait postinstall skipifsilent
 
 [Messages]
-BeveledLabel=0.1.0-beta.1 · EXPERIMENTAL
+BeveledLabel=0.1.0-beta.2 · EXPERIMENTAL
 WelcomeLabel1=VOXMIKO STUDIO
 WelcomeLabel2=Экспериментальная звуковая лаборатория для микрофона.%n%nУстановщик работает без прав администратора и разместит приложение только для текущего пользователя.
 FinishedHeadingLabel=VoxMiko готов к первому тесту
