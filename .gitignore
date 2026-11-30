@@ -1,0 +1,6 @@
+dist/
+.runtime/
+*.log
+.DS_Store
+Thumbs.db
+

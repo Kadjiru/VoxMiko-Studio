@@ -1,0 +1,142 @@
+# VoxMiko Studio
+
+> **Версия 0.1.0-beta.1 · Experimental.** Это публичный тестовый билд. Используйте наушники для мониторинга и обязательно сделайте короткую запись перед стримом, звонком или эфиром.
+
+VoxMiko Studio — локальное Windows-приложение для точной настройки микрофона в реальном времени. Проект создаётся прежде всего для **FIFINE AM8**, но включает стартовые профили популярных микрофонов FIFINE и подходит для других USB-микрофонов и аудиоинтерфейсов. Вся обработка выполняется на компьютере: аудио не отправляется в облако.
+
+## Установка без аккаунта GitHub
+
+1. Откройте публичную страницу **Releases** репозитория VoxMiko Studio.
+2. В последнем beta-релизе скачайте `VoxMiko-Studio-0.1.0-beta.1-win-x64-setup.exe`. Вход в GitHub не нужен.
+3. Запустите установщик, ознакомьтесь с предупреждением Experimental и выберите папку. Права администратора для установки текущему пользователю не нужны.
+4. После установки запустите VoxMiko Studio из меню «Пуск» или отмеченного в установщике ярлыка.
+5. Windows SmartScreen может показать предупреждение, потому что экспериментальная сборка пока не подписана коммерческим сертификатом. Продолжайте только если архив получен из официального релиза этого репозитория.
+
+Portable-вариант также доступен в `VoxMiko-Studio-0.1.0-beta.1-win-x64-portable.zip`. Не запускайте portable EXE прямо внутри ZIP: рядом с ним должны оставаться папка `resources` и DLL-файлы Electron.
+
+## Первый запуск
+
+1. Подключите микрофон до запуска приложения.
+2. В поле **Источник** выберите нужный микрофон. AM8 по USB обычно отображается как FIFINE Microphone; при XLR-подключении будет показано имя аудиоинтерфейса.
+3. Выберите профиль своей модели в разделе **Профили → FIFINE Library**.
+4. Нажмите **Аудио → Запустить** и разрешите Windows доступ к микрофону.
+5. Откройте **Калибровать**: сначала соблюдайте тишину три секунды, затем пять секунд говорите обычной громкостью.
+6. Включайте мониторинг только в наушниках и начинайте с небольшой громкости.
+7. Запишите 10–20 секунд, послушайте результат и только затем используйте профиль в работе.
+
+Отдельное меню **Справка** внутри приложения содержит быстрый старт, описание каждого модуля цепочки, режимов Voice FX, профилей FIFINE и решения типовых проблем.
+
+## Первичная настройка FIFINE AM8
+
+- Говорите в верхний торец микрофона, а не в боковую грань.
+- Рабочая дистанция — примерно 5–15 см. Чем дальше микрофон, тем больше усиление, шум комнаты и отражения.
+- Начните с умеренного аппаратного gain. На громких фразах входной пик должен оставлять около 6–12 dB запаса и не доходить до 0 dBFS.
+- Отключите сторонние улучшения Windows, AGC и шумоподавление, чтобы несколько обработчиков не конфликтовали друг с другом.
+- Для USB выберите сам AM8. В XLR-режиме регуляторы, mute/RGB и мониторинг микрофона могут быть недоступны — управление выполняет аудиоинтерфейс.
+- Выберите **FIFINE AM8**, затем пройдите калибровку. Базовый профиль слегка убирает мутность низкой середины, добавляет разборчивость и применяет умеренную компрессию.
+
+## Первичная настройка FIFINE AM6 / AM6T
+
+- Выберите вход **fifine Chat**: именно его производитель рекомендует как микрофонный вход для приложений. Устройства `fifine Game` и `fifine Chat` в секции воспроизведения относятся к ChatMix и не должны подменять вход.
+- AM6 — кардиоидный USB-конденсатор с диапазоном 70 Hz–20 kHz и встроенной dual-mic системой шумоподавления. Поставьте микрофон перед собой и направьте рабочую сторону на рот.
+- Сначала решите, используете ли аппаратную кнопку noise cancellation. Не переключайте её во время калибровки. При включённом встроенном denoise программный gate должен работать мягко, иначе окончания слов могут обрезаться.
+- Выберите профиль **FIFINE AM6 / AM6T**: он использует HPF около 76 Hz, мягкий gate, всего 5 dB программного Noise Reduction, умеренный De-Esser и компрессию 3:1.
+- После выбора обязательно пройдите калибровку. Если аппаратное шумоподавление позже переключено, повторите калибровку.
+- ChatMix регулирует баланс игры и чата в наушниках, но не заменяет Input Trim и обработку VoxMiko.
+
+## Объяснение пресетов FIFINE
+
+Пресеты учитывают тип капсюля, заявленный частотный диапазон и характер модели. Они не могут заранее знать тембр голоса, расстояние, помещение и аппаратный gain, поэтому после выбора рекомендуется калибровка.
+
+| Пресет | Для чего создан | Что делает |
+| --- | --- | --- |
+| **FIFINE AM8** | Динамический USB/XLR, басовитый характер | HPF около 70 Hz, уменьшение мутности, мягкий presence и компрессия 3.2:1. |
+| **FIFINE AM6 / AM6T** | USB-конденсатор 70 Hz–20 kHz с dual-mic denoise и ChatMix | Мягкий gate, спокойный верх и умеренная компрессия, чтобы не конфликтовать с аппаратным denoise. |
+| **FIFINE K688** | Динамический USB/XLR с более выраженными верхними серединами | Слегка смягчает presence и сибилянты, сохраняя тело голоса. |
+| **FIFINE K669B** | Чувствительный USB-конденсатор | Более строгий gate, HPF около 88 Hz и спокойный верх для контроля комнаты. |
+| **FIFINE A6 / A8** | Игровые USB-конденсаторы, включая A6T/A8T | Контролирует фоновый шум и сибилянты, оставляя разборчивость для стрима. |
+| **FIFINE K658** | Динамический USB-микрофон | Плотная компрессия, умеренный presence и лёгкая сатурация для речи. |
+| **FIFINE T669** | USB-конденсатор с ярким верхом и заметной серединой | Смягчает резкую середину/верх и усиливает контроль De-Esser. |
+| **FIFINE Tank3** | Нейтральный динамический USB/XLR | Минимальная коррекция и мягкая компрессия, сохраняющие исходный тембр. |
+
+Характерные пресеты не привязаны к одной модели:
+
+- **AM8 Natural** — безопасный универсальный старт для речи.
+- **Warm Broadcast** — плотнее и теплее для подкастов и спокойных стримов.
+- **Clean Stream** — меньше низкой середины и больше ясности, чтобы голос читался поверх игры.
+- **Night Whisper** — для тихой близкой речи; gate закрывается мягче, компрессор работает раньше.
+
+## Как корректировать пресет
+
+- Постоянно слышен вентилятор или ровный фон — поднимайте **Подавление фона** с 6 до 12 dB. Значения выше 15 dB используйте осторожно: адаптивный обработчик может придать речи металлический оттенок.
+- Gate обрезает окончания слов — понизьте **Порог** на 3–6 dB или сделайте **Пол** менее глубоким.
+- Слышно клавиатуру/комнату — приблизьте микрофон, уменьшите аппаратный gain и только затем поднимайте порог gate.
+- Голос гудит или звучит «из коробки» — уменьшите **Тело** в районе 200–350 Hz.
+- Голос тонкий — верните часть **Тела**, но не поднимайте низ до устранения шума и вибраций стола.
+- Речь плохо читается — осторожно добавьте **Ясность**; если появились резкие «с/ш», сначала настройте De-Esser.
+- Громкость «прыгает» — понижайте порог compressor небольшими шагами. Постоянное подавление более 6–8 dB обычно звучит неестественно.
+- Слышен перегруз — уменьшите аппаратный gain или Input Trim. Limiter защищает выход, но не исправляет уже перегруженный вход.
+
+Цепочка обработки: `Микрофон → Input Trim → HPF → адаптивный Noise Reduction → Gate → EQ → De-Esser → Compressor → Voice FX/Saturation → Reverb/Delay → Limiter → Monitor/Recorder`.
+
+Noise Reduction и Gate решают разные задачи: первый многополосно ослабляет устойчивый фон даже между звуками речи, второй закрывает канал в паузах. Ни один алгоритм не способен идеально отделить голос от громкой клавиатуры, музыки или другого человека, поэтому правильная дистанция и умеренный аппаратный gain остаются важнее сильной обработки.
+
+## Ограничения beta 1
+
+- Нет системного виртуального микрофона. Обработанный звук пока доступен для мониторинга и записи внутри VoxMiko.
+- Pitch и Robot — экспериментальные real-time алгоритмы. Сильные значения могут добавить 20–45 ms задержки и слышимые артефакты; для речи лучше оставаться в пределах ±5 полутонов.
+- Сборка не подписана, поэтому возможен SmartScreen.
+- Запись создаётся в WebM/Opus; экспорт WAV запланирован.
+- Установщик и portable-сборка экспериментальные. Они включают оригинальное звуковое оформление; звук установщика можно выключить флажком, а startup chime — в настройках приложения.
+
+Подробный список ограничений и безопасный сценарий теста: [BETA-NOTES.md](BETA-NOTES.md).
+
+---
+
+## Technical summary (English)
+
+> **0.1.0-beta.1 · Experimental test build.** Use headphones for live monitoring and make a short test recording before a stream or call.
+
+VoxMiko Studio is a Windows desktop microphone processor designed around the FIFINE AM8, while remaining useful with other USB and audio-interface microphones.
+
+## First build scope
+
+- live low-latency microphone monitoring;
+- AM8-focused starting profiles and editable user presets;
+- adaptive three-band noise reduction, noise gate, four-band EQ, de-esser, compressor, saturation, pitch/robot voice effects, reverb, delay, and limiter;
+- room-noise/voice calibration assistant;
+- input/output meters, spectrum, and EQ response display;
+- processed WebM/Opus recording;
+- Sakura Pulse, Midnight Rack, and Polar Light themes;
+- independently switchable anime artwork;
+- built-in Russian function handbook and optional original startup/installer sound design;
+- preset import/export.
+
+## Run the packaged build
+
+Download the public portable ZIP from GitHub Releases, unpack it, and launch `VoxMiko Studio.exe`. A GitHub account is not required. From a source checkout, run `Start-VoxMiko.ps1`, or launch `dist\VoxMiko-Studio-win32-x64\VoxMiko Studio.exe` after building.
+
+## Build from source
+
+```powershell
+.\build.ps1
+```
+
+The build script downloads the official Electron 45.5.0 Windows archive, verifies it against the release SHA-256 list, and creates a portable build under `dist/`. No npm installation is required.
+
+## Important audio routing note
+
+The first build processes and monitors audio inside VoxMiko and can save the processed signal. To expose that result as a microphone in Discord, OBS, games, or another application, Windows needs a virtual audio device. That will be implemented as a separate integration layer; a signed kernel audio driver is intentionally not bundled into this prototype.
+
+## Beta limitations
+
+- The build is unsigned, so Windows SmartScreen may show a warning.
+- Pitch and Robot modes are experimental and can add 20–45 ms of latency or audible artifacts.
+- There is no system-wide virtual microphone in beta 1.
+- Processed recording is WebM/Opus; WAV export is planned.
+- Always use headphones for monitoring to avoid acoustic feedback.
+
+## Practical AM8 setup
+
+Use USB mode for direct selection in the app. Speak into the top of the microphone from roughly 5–15 cm, keep Windows input enhancements disabled, and start with the hardware gain low enough that loud speech does not clip. XLR mode appears as the connected audio interface rather than as “AM8”.
+
