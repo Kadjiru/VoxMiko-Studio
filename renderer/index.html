@@ -57,6 +57,9 @@
           <button type="button" class="nav-item" data-view-target="voice">
             <span class="nav-icon">≋</span><span>Голос FX</span>
           </button>
+          <button type="button" class="nav-item" data-view-target="plugins">
+            <span class="nav-icon">⧉</span><span>Плагины</span><small>RACK</small>
+          </button>
           <button type="button" class="nav-item" data-view-target="help">
             <span class="nav-icon">?</span><span>Справка</span><small>GUIDE</small>
           </button>
@@ -68,7 +71,7 @@
         <div class="sidebar-foot">
           <div class="device-state" id="deviceState">
             <span class="status-dot"></span>
-            <div><small>АУДИОДВИЖОК</small><strong>Остановлен</strong></div>
+            <div><small>ОБРАБОТКА</small><strong>Запуск…</strong></div>
           </div>
           <p>DSP локально · без облака</p>
         </div>
@@ -81,14 +84,14 @@
               <p class="eyebrow">REAL-TIME WORKSPACE</p>
               <h2>Микрофонная студия</h2>
             </div>
-            <div class="session-badge"><span></span><b id="sessionLabel">OFFLINE</b><small id="latencyLabel">— ms</small></div>
+            <div class="session-badge"><span></span><b id="sessionLabel">ГОТОВ</b><small id="latencyLabel">— ms</small></div>
           </div>
 
           <section class="hero-console panel">
             <div class="hero-copy">
-              <div class="profile-chip">FIFINE AM8 · USB / XLR</div>
+              <div class="profile-chip" id="heroProfileLabel">ПРОФИЛЬ · AM8 NATURAL</div>
               <h3>Точный старт.<br /><span>Твой характер.</span></h3>
-              <p>Базовый профиль учитывает басовитую подачу AM8. Короткая калибровка подстроит гейт и усиление под комнату и голос.</p>
+              <p id="heroProfileDescription">Универсальный старт для FIFINE AM8. Короткая калибровка подстроит гейт и усиление под комнату и голос.</p>
               <div class="hero-actions">
                 <button type="button" class="button button--primary" id="calibrateButton"><span>◎</span> Калибровать</button>
                 <button type="button" class="button button--ghost" data-view-target="profiles">Профили</button>
@@ -261,9 +264,31 @@
                 <label><span><b>Частота робота</b><output data-value-for="robotRate">72 Hz</output></span><input type="range" min="20" max="180" step="1" value="72" data-param="robotRate" /></label>
                 <label><span><b>Сатурация</b><output data-value-for="drive">6%</output></span><input type="range" min="0" max="1" step="0.01" value="0.06" data-param="drive" /></label>
               </div>
-              <div class="voice-warning"><span>!</span><p>Сильное изменение pitch добавляет 20–45 мс алгоритмической задержки и может давать артефакты. Для разговора держитесь в пределах ±5 полутонов.</p></div>
+              <div class="voice-warning"><span>!</span><p>Сильное изменение pitch добавляет 20–45 мс алгоритмической задержки. В режиме Low Latency pitch-shift автоматически обходится; Robot и Saturation остаются доступны.</p></div>
             </div>
           </div>
+        </section>
+
+        <section class="view" data-view="plugins">
+          <div class="view-heading">
+            <div><p class="eyebrow">BUILT-IN DSP RACK</p><h2>Плагины обработки</h2></div>
+            <span class="version-label">LOW LATENCY READY</span>
+          </div>
+          <section class="plugin-intro panel">
+            <div><span class="help-kicker">ZERO-CLOUD SIGNAL CHAIN</span><h3>Восемь встроенных модулей</h3><p>Плагины работают локально внутри VoxMiko и не требуют DLL или VST-хоста. Кнопка питания мгновенно включает bypass, а все настройки сохраняются в текущем профиле.</p></div>
+            <div class="plugin-flow" aria-label="Цепочка сигнала"><span>INPUT</span><i>→</i><span>CLEAN</span><i>→</i><span>COLOR</span><i>→</i><span>MASTER</span></div>
+          </section>
+          <div class="plugin-grid">
+            <article class="plugin-card panel" data-module-card="denoise"><header><div><small>CLEAN · 01</small><h3>Adaptive Denoise</h3></div><button type="button" class="module-power is-on" data-module="denoise" aria-label="Включить шумоподавление">●</button></header><p>Ослабляет постоянный шум компьютера и комнаты до гейта.</p><label><span>Reduction <output data-value-for="noiseReduction">9 dB</output></span><input type="range" min="0" max="24" step="0.5" value="9" data-param="noiseReduction" /></label></article>
+            <article class="plugin-card panel" data-module-card="bass"><header><div><small>COLOR · 02</small><h3>Bass Foundation</h3></div><button type="button" class="module-power is-on" data-module="bass" aria-label="Включить усиление баса">●</button></header><p>Добавляет плотность ниже 135 Гц без изменения основного EQ.</p><label><span>Body <output data-value-for="bassEnhance">0.0 dB</output></span><input type="range" min="0" max="8" step="0.5" value="0" data-param="bassEnhance" /></label></article>
+            <article class="plugin-card panel" data-module-card="exciter"><header><div><small>COLOR · 03</small><h3>Air Exciter</h3></div><button type="button" class="module-power is-on" data-module="exciter" aria-label="Включить эксайтер">●</button></header><p>Добавляет параллельные гармоники выше 4.3 кГц для ясности речи.</p><label><span>Amount <output data-value-for="exciterAmount">8%</output></span><input type="range" min="0" max="0.35" step="0.01" value="0.08" data-param="exciterAmount" /></label></article>
+            <article class="plugin-card panel" data-module-card="eq"><header><div><small>TONE · 04</small><h3>Parametric EQ</h3></div><button type="button" class="module-power is-on" data-module="eq" aria-label="Включить эквалайзер">●</button></header><p>Контролирует читаемость голоса в основной речевой области.</p><label><span>Presence <output data-value-for="eqPresence">+2.0 dB</output></span><input type="range" min="-9" max="9" step="0.5" value="2" data-param="eqPresence" /></label></article>
+            <article class="plugin-card panel" data-module-card="deesser"><header><div><small>CLEAN · 05</small><h3>Smart De-Esser</h3></div><button type="button" class="module-power is-on" data-module="deesser" aria-label="Включить деэссер">●</button></header><p>Смягчает резкие «с» и «ш», сохраняя остальной спектр.</p><label><span>Amount <output data-value-for="deEssAmount">42%</output></span><input type="range" min="0" max="1" step="0.01" value="0.42" data-param="deEssAmount" /></label></article>
+            <article class="plugin-card panel" data-module-card="compressor"><header><div><small>DYNAMICS · 06</small><h3>Voice Compressor</h3></div><button type="button" class="module-power is-on" data-module="compressor" aria-label="Включить компрессор">●</button></header><p>Выравнивает тихие и громкие слова перед окрашивающими эффектами.</p><label><span>Ratio <output data-value-for="compRatio">3.2:1</output></span><input type="range" min="1" max="10" step="0.1" value="3.2" data-param="compRatio" /></label></article>
+            <article class="plugin-card panel" data-module-card="voice"><header><div><small>CREATIVE · 07</small><h3>Voice Forge</h3></div><button type="button" class="module-power" data-module="voice" aria-label="Включить изменение голоса">●</button></header><p>Robot, saturation и pitch в одном экспериментальном модуле.</p><label><span>Wet Mix <output data-value-for="voiceMix">0%</output></span><input type="range" min="0" max="1" step="0.01" value="0" data-param="voiceMix" /></label></article>
+            <article class="plugin-card panel" data-module-card="master"><header><div><small>MASTER · 08</small><h3>Brickwall Guard</h3></div><button type="button" class="module-power is-on" data-module="master" aria-label="Включить мастер">●</button></header><p>Финальный защитный лимитер сдерживает перегруз на выходе.</p><label><span>Ceiling <output data-value-for="limiterThreshold">−1.0 dB</output></span><input type="range" min="-6" max="-0.1" step="0.1" value="-1" data-param="limiterThreshold" /></label></article>
+          </div>
+          <p class="plugin-footnote">VST3/AU-хостинг не входит в beta. Встроенные модули протестированы как единая безопасная цепочка и доступны без сторонних установок.</p>
         </section>
 
         <section class="view" data-view="help">
@@ -337,9 +362,20 @@
                 <button type="button" class="theme-card" data-theme-choice="polar"><i class="theme-preview theme-preview--polar"><b></b><span></span></i><strong>Polar Light</strong><small>Светлый · бирюза</small></button>
               </div>
             </section>
+            <section class="settings-card panel settings-card--wide update-card" id="updateCard">
+              <header><div><small>SECURE UPDATE CHANNEL</small><h3>Обновления VoxMiko</h3></div><label class="switch-control"><span><b>Автоматически</b></span><input type="checkbox" id="autoUpdateToggle" checked /><i></i></label></header>
+              <div class="update-layout">
+                <div><div class="update-version"><span>Установлено <b id="currentUpdateVersion">v0.1.0-beta.1</b></span><strong id="updateStatusChip">ГОТОВО</strong></div><p id="updateDescription">Приложение проверяет публичные GitHub Releases в фоне. Доступный установщик скачивается автоматически и запускается только после проверки SHA-256 и вашего подтверждения.</p></div>
+                <div class="update-actions"><button type="button" class="button button--ghost" id="checkUpdateButton">Проверить сейчас</button><button type="button" class="button button--primary" id="updateActionButton" data-action="download" hidden>Скачать обновление</button></div>
+              </div>
+              <div class="update-progress" id="updateProgress" hidden><div><i></i></div><span>Ожидание загрузки</span><b>0%</b></div>
+              <small class="update-security">Источник: github.com/Kadjiru/VoxMiko-Studio · SHA-256 обязателен · неподтверждённый файл автоматически удаляется</small>
+            </section>
             <section class="settings-card panel"><header><div><small>ПЕРСОНАЖ</small><h3>Anime mode</h3></div><label class="switch-control"><input type="checkbox" id="animeToggle" checked /><i></i></label></header><p>Показывать Мико на главном экране. Выключение полностью убирает иллюстрацию и освобождает пространство.</p></section>
             <section class="settings-card panel"><header><div><small>ДВИЖЕНИЕ</small><h3>Анимации</h3></div><label class="switch-control"><input type="checkbox" id="motionToggle" checked /><i></i></label></header><p>Плавные спектры, подсветка и декоративное движение. Системная настройка reduced motion всегда имеет приоритет.</p></section>
             <section class="settings-card panel"><header><div><small>ЗВУК ИНТЕРФЕЙСА</small><h3>Startup chime</h3></div><label class="switch-control"><input type="checkbox" id="soundToggle" checked /><i></i></label></header><p>Короткий оригинальный сигнал при запуске студии. Не влияет на микрофон, мониторинг и системную громкость.</p></section>
+            <section class="settings-card panel"><header><div><small>ОБРАБОТКА</small><h3>Автозапуск аудио</h3></div><label class="switch-control"><input type="checkbox" id="autoStartToggle" checked /><i></i></label></header><p>Автоматически подключать выбранный микрофон и запускать DSP после загрузки. Ручная кнопка «Аудио» остаётся доступной.</p></section>
+            <section class="settings-card panel"><header><div><small>ЗАДЕРЖКА</small><h3>Low Latency</h3></div><label class="switch-control"><input type="checkbox" id="lowLatencyToggle" checked /><i></i></label></header><p>Запрашивает минимальный системный буфер и отключает только pitch-shift, когда он требует накопления аудио. Для стримов и чатов рекомендуется включить.</p></section>
             <section class="settings-card panel settings-card--wide"><header><div><small>АУДИО</small><h3>Поведение мониторинга</h3></div></header><div class="setting-row"><div><strong>Защита от обратной связи</strong><p>Мониторинг всегда выключен при запуске и смене устройства.</p></div><span class="locked-chip">ВСЕГДА</span></div><div class="setting-row"><div><strong>Чистый захват</strong><p>VoxMiko отключает AGC, echo cancellation и системный denoise, затем применяет собственное адаптивное Noise Reduction в контролируемой цепочке.</p></div><span class="locked-chip">RAW + NR</span></div></section>
             <section class="settings-card panel settings-card--wide beta-notice"><header><div><small>0.1.0 BETA</small><h3>Экспериментальный билд</h3></div><span class="beta-chip">TEST BUILD</span></header><p>Проверяйте звук короткой записью перед стримом. Pitch/Robot могут давать артефакты; системный виртуальный микрофон пока не входит в сборку. Используйте наушники при включённом мониторинге.</p></section>
           </div>

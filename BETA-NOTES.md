@@ -4,7 +4,10 @@ This is the first public test build intended to validate microphone capture, the
 
 ## Included
 
-- Adaptive three-band Noise Reduction, gate, EQ, de-esser, compressor, voice FX, reverb/delay, and limiter.
+- Automatic audio startup and Low Latency mode with a minimum Web Audio buffer request.
+- Adaptive three-band Noise Reduction, gate, EQ, de-esser, compressor, Bass Foundation, Air Exciter, voice FX, reverb/delay, and limiter.
+- Built-in plugin rack with per-module bypass and saved controls.
+- Automatic public GitHub Release checks, background installer download, mandatory SHA-256 verification, and user-confirmed installation.
 - FIFINE presets for AM8, AM6/AM6T, K688, K669B, A6/A8, K658, T669, and Tank3.
 - AM8 room/voice calibration.
 - Processed WebM/Opus recording and preset import/export.
@@ -13,10 +16,12 @@ This is the first public test build intended to validate microphone capture, the
 
 ## Experimental or incomplete
 
-- Pitch/Robot are real-time prototype algorithms; moderate artifacts and 20–45 ms extra latency are possible.
+- Low Latency bypasses pitch-shift to keep the conversational path short. Balanced mode exposes pitch processing; moderate artifacts and 20–45 ms extra latency are possible.
+- External VST3/AU/DLL plugins are not hosted in this beta; the included rack is built into the application.
+- The updater requires both the setup EXE and `SHA256SUMS.txt` in a public release; without either asset it refuses installation.
 - The output is not yet exposed as a Windows virtual microphone for Discord, games, or other programs.
 - The portable executable is not code-signed; Windows SmartScreen may warn on first launch.
-- Automatic device recovery, WAV export, multiband dynamics, and a signed installer are planned for later builds.
+- Hot-plug recovery is basic; WAV export, multiband dynamics, external plugin hosting, and a signed installer are planned for later builds.
 
 ## Safe testing
 

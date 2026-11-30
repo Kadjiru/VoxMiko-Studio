@@ -19,12 +19,23 @@ Portable-вариант также доступен в `VoxMiko-Studio-0.1.0-bet
 1. Подключите микрофон до запуска приложения.
 2. В поле **Источник** выберите нужный микрофон. AM8 по USB обычно отображается как FIFINE Microphone; при XLR-подключении будет показано имя аудиоинтерфейса.
 3. Выберите профиль своей модели в разделе **Профили → FIFINE Library**.
-4. Нажмите **Аудио → Запустить** и разрешите Windows доступ к микрофону.
+4. Обработка запускается автоматически после загрузки. При первом запуске разрешите Windows доступ к микрофону; кнопка **Аудио** позволяет остановить или повторно запустить DSP вручную.
 5. Откройте **Калибровать**: сначала соблюдайте тишину три секунды, затем пять секунд говорите обычной громкостью.
 6. Включайте мониторинг только в наушниках и начинайте с небольшой громкости.
 7. Запишите 10–20 секунд, послушайте результат и только затем используйте профиль в работе.
 
-Отдельное меню **Справка** внутри приложения содержит быстрый старт, описание каждого модуля цепочки, режимов Voice FX, профилей FIFINE и решения типовых проблем.
+Отдельное меню **Справка** внутри приложения содержит быстрый старт, описание каждого модуля цепочки, режимов Voice FX, профилей FIFINE и решения типовых проблем. Меню **Плагины** собрано как единая стойка с быстрым bypass и основными параметрами восьми встроенных DSP-модулей.
+
+## Автоматические обновления
+
+VoxMiko проверяет публичные Releases репозитория `Kadjiru/VoxMiko-Studio` после запуска. При включённом переключателе **Автоматически** новая beta скачивается в системную временную папку в фоне. Перед предложением установки приложение обязательно загружает `SHA256SUMS.txt`, вычисляет SHA-256 установщика и удаляет файл при любом несовпадении. Установка не начинается без нажатия **Установить и перезапустить**: после него аудиодвижок останавливается, VoxMiko закрывается и открывает стилизованный мастер обновления.
+
+Для корректного релиза должны быть опубликованы оба asset-файла:
+
+- `VoxMiko-Studio-<version>-win-x64-setup.exe`;
+- `SHA256SUMS.txt` со строкой SHA-256 для этого установщика.
+
+Если GitHub недоступен, приложение продолжает полностью работать офлайн. Проверку можно повторить вручную в **Настройки → Обновления VoxMiko**.
 
 ## Первичная настройка FIFINE AM8
 
@@ -77,14 +88,31 @@ Portable-вариант также доступен в `VoxMiko-Studio-0.1.0-bet
 - Громкость «прыгает» — понижайте порог compressor небольшими шагами. Постоянное подавление более 6–8 dB обычно звучит неестественно.
 - Слышен перегруз — уменьшите аппаратный gain или Input Trim. Limiter защищает выход, но не исправляет уже перегруженный вход.
 
-Цепочка обработки: `Микрофон → Input Trim → HPF → адаптивный Noise Reduction → Gate → EQ → De-Esser → Compressor → Voice FX/Saturation → Reverb/Delay → Limiter → Monitor/Recorder`.
+Цепочка обработки: `Микрофон → Input Trim → HPF → адаптивный Noise Reduction → Gate → EQ → De-Esser → Compressor → Bass Foundation → Voice FX → Air Exciter → Reverb/Delay → Limiter → Monitor/Recorder`.
+
+## Low Latency и встроенные плагины
+
+Режим **Low Latency** включён по умолчанию. Он запрашивает у Windows/Web Audio минимальный доступный буфер, показывает в студии оценку именно DSP-задержки и отключает только pitch-shift, если тот требует накопления аудио. Noise Reduction, Gate, EQ, De-Esser, Compressor, Bass Foundation, Air Exciter, Robot/Saturation, Reverb/Delay и Limiter продолжают работать. Полная слышимая задержка мониторинга также зависит от USB-драйвера, устройства вывода и его системного буфера.
+
+- **Adaptive Denoise** — адаптивное ослабление постоянного фона.
+- **Bass Foundation** — мягкая low-shelf коррекция ниже 135 Hz.
+- **Air Exciter** — параллельные гармоники выше 4.3 kHz для разборчивости.
+- **Parametric EQ** — тембральная коррекция речи.
+- **Smart De-Esser** — динамическое смягчение сибилянтов.
+- **Voice Compressor** — выравнивание динамики.
+- **Voice Forge** — Robot, saturation и экспериментальный pitch.
+- **Brickwall Guard** — финальное ограничение пиков.
+
+Сторонние VST3/AU/DLL-плагины в beta 1 не загружаются: встроенная стойка образует заранее проверенную цепочку и устанавливается вместе с приложением.
 
 Noise Reduction и Gate решают разные задачи: первый многополосно ослабляет устойчивый фон даже между звуками речи, второй закрывает канал в паузах. Ни один алгоритм не способен идеально отделить голос от громкой клавиатуры, музыки или другого человека, поэтому правильная дистанция и умеренный аппаратный gain остаются важнее сильной обработки.
+
+Статус **LIVE** означает, что приложение открыло микрофон и локальная DSP-цепочка работает. Статус **ГОТОВ** означает ручную остановку, а не неисправность аудиодрайвера. Автозапуск можно отключить в настройках.
 
 ## Ограничения beta 1
 
 - Нет системного виртуального микрофона. Обработанный звук пока доступен для мониторинга и записи внутри VoxMiko.
-- Pitch и Robot — экспериментальные real-time алгоритмы. Сильные значения могут добавить 20–45 ms задержки и слышимые артефакты; для речи лучше оставаться в пределах ±5 полутонов.
+- Pitch и Robot — экспериментальные real-time алгоритмы. В Low Latency pitch-shift обходится; в Balanced сильные значения могут добавить 20–45 ms задержки и слышимые артефакты.
 - Сборка не подписана, поэтому возможен SmartScreen.
 - Запись создаётся в WebM/Opus; экспорт WAV запланирован.
 - Установщик и portable-сборка экспериментальные. Они включают оригинальное звуковое оформление; звук установщика можно выключить флажком, а startup chime — в настройках приложения.
@@ -101,15 +129,16 @@ VoxMiko Studio is a Windows desktop microphone processor designed around the FIF
 
 ## First build scope
 
-- live low-latency microphone monitoring;
+- automatic live low-latency microphone capture and monitoring;
 - AM8-focused starting profiles and editable user presets;
-- adaptive three-band noise reduction, noise gate, four-band EQ, de-esser, compressor, saturation, pitch/robot voice effects, reverb, delay, and limiter;
+- adaptive three-band noise reduction, noise gate, four-band EQ, de-esser, compressor, bass enhancer, parallel air exciter, saturation, pitch/robot voice effects, reverb, delay, and limiter;
 - room-noise/voice calibration assistant;
 - input/output meters, spectrum, and EQ response display;
 - processed WebM/Opus recording;
 - Sakura Pulse, Midnight Rack, and Polar Light themes;
 - independently switchable anime artwork;
 - built-in Russian function handbook and optional original startup/installer sound design;
+- automatic GitHub Release checks, background download, mandatory SHA-256 verification, and a user-confirmed styled update installer;
 - preset import/export.
 
 ## Run the packaged build
@@ -131,7 +160,7 @@ The first build processes and monitors audio inside VoxMiko and can save the pro
 ## Beta limitations
 
 - The build is unsigned, so Windows SmartScreen may show a warning.
-- Pitch and Robot modes are experimental and can add 20–45 ms of latency or audible artifacts.
+- Low Latency mode bypasses pitch-shift; Balanced mode can add 20–45 ms with strong pitch settings.
 - There is no system-wide virtual microphone in beta 1.
 - Processed recording is WebM/Opus; WAV export is planned.
 - Always use headphones for monitoring to avoid acoustic feedback.

@@ -6,6 +6,8 @@ const engine = new AudioEngine();
 const DEFAULT_PARAMS = Object.freeze({
   inputGain: 0,
   noiseReduction: 9,
+  bassEnhance: 0,
+  exciterAmount: 0.08,
   gateThreshold: -46,
   gateFloor: -38,
   highpass: 70,
@@ -34,6 +36,8 @@ const DEFAULT_PARAMS = Object.freeze({
 const DEFAULT_ENABLED = Object.freeze({
   input: true,
   denoise: true,
+  bass: true,
+  exciter: true,
   gate: true,
   eq: true,
   deesser: true,
@@ -166,7 +170,7 @@ let startupAudio = null;
 function loadState() {
   const fallback = {
     params: { ...DEFAULT_PARAMS }, enabled: { ...DEFAULT_ENABLED }, theme: 'sakura',
-    anime: true, motion: true, sound: true, deviceId: '', activePresetId: 'am8-natural', customPresets: [],
+    anime: true, motion: true, sound: true, autoStartAudio: true, lowLatency: true, autoUpdate: true, deviceId: '', activePresetId: 'am8-natural', customPresets: [],
   };
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -202,11 +206,12 @@ function formatValue(name, value) {
   if (['inputGain', 'eqBody', 'eqPresence', 'eqAir', 'compMakeup', 'masterGain'].includes(name)) return plus(value);
   if (['gateThreshold', 'gateFloor', 'deEssThreshold', 'compThreshold', 'limiterThreshold'].includes(name)) return `${value < 0 ? '−' : ''}${Math.abs(value).toFixed(0)} dB`;
   if (name === 'noiseReduction') return `${Math.round(value)} dB`;
+  if (name === 'bassEnhance') return `${value > 0 ? '+' : ''}${value.toFixed(1)} dB`;
   if (name === 'compRatio') return `${value.toFixed(1)}:1`;
   if (name === 'highpass') return `${Math.round(value)} Hz`;
   if (name === 'deEssFrequency') return `${(value / 1000).toFixed(1)} kHz`;
   if (name === 'voicePitch') return `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(1)} st`;
-  if (['voiceMix', 'robotAmount', 'drive', 'reverbMix', 'delayMix'].includes(name)) return `${Math.round(value * 100)}%`;
+  if (['voiceMix', 'robotAmount', 'drive', 'reverbMix', 'delayMix', 'exciterAmount'].includes(name)) return `${Math.round(value * 100)}%`;
   if (name === 'robotRate') return `${Math.round(value)} Hz`;
   if (name === 'delayTime') return `${Math.round(value * 1000)} ms`;
   return String(value);
@@ -254,6 +259,14 @@ function setModule(name, enabled, persist = true) {
   if (persist) saveState();
 }
 
+function syncPresetIdentity(preset) {
+  const name = String(preset?.name || 'Пользовательский');
+  const description = String(preset?.description || 'Пользовательская настройка текущей цепочки.');
+  document.querySelector('#activePresetLabel').textContent = name;
+  document.querySelector('#heroProfileLabel').textContent = `ПРОФИЛЬ · ${name.toLocaleUpperCase('ru-RU')}`;
+  document.querySelector('#heroProfileDescription').textContent = `${description} Короткая калибровка подстроит гейт и усиление под комнату и голос.`;
+}
+
 function applyPreset(preset, id) {
   state.params = sanitiseParams(preset.params, DEFAULT_PARAMS);
   state.enabled = { ...DEFAULT_ENABLED, ...(preset.enabled || {}) };
@@ -266,7 +279,7 @@ function applyPreset(preset, id) {
     engine.setModuleEnabled(name, state.enabled[name]);
     syncModuleUI(name);
   });
-  document.querySelector('#activePresetLabel').textContent = preset.name;
+  syncPresetIdentity(preset);
   document.querySelectorAll('[data-preset]').forEach((card) => card.classList.toggle('is-active', card.dataset.preset === id));
   drawEq();
   saveState();
@@ -319,14 +332,20 @@ async function refreshDevices(preferred = state.deviceId) {
     select.replaceChildren();
     if (!devices.length) {
       select.add(new Option('Микрофоны не найдены', ''));
-      return;
+      document.querySelector('#deviceState strong').textContent = 'Нет микрофона';
+      document.querySelector('#sessionLabel').textContent = 'НЕТ ВХОДА';
+      return [];
     }
     devices.forEach((device, index) => select.add(new Option(device.label || `Микрофон ${index + 1}`, device.deviceId)));
     if (devices.some((device) => device.deviceId === preferred)) select.value = preferred;
     state.deviceId = select.value;
     saveState();
+    return devices;
   } catch (error) {
     toast('Не удалось прочитать устройства', error.message, 'error');
+    document.querySelector('#deviceState strong').textContent = 'Ошибка устройств';
+    document.querySelector('#sessionLabel').textContent = 'ОШИБКА';
+    return [];
   }
 }
 
@@ -343,9 +362,9 @@ async function startEngine() {
   button.classList.add('is-loading');
   button.querySelector('b').textContent = 'Инициализация';
   try {
-    const info = await engine.start(document.querySelector('#inputDevice').value, state.params, state.enabled);
+    const info = await engine.start(document.querySelector('#inputDevice').value, state.params, state.enabled, { lowLatency: state.lowLatency });
     document.querySelector('#formatLabel').textContent = `${Math.round(info.sampleRate / 1000)} kHz · ${info.channelCount === 1 ? 'mono' : `${info.channelCount} ch`}`;
-    document.querySelector('#latencyLabel').textContent = info.latencyMs ? `≈ ${info.latencyMs} ms` : 'low latency';
+    document.querySelector('#latencyLabel').textContent = info.latencyMs ? `DSP ≈ ${info.latencyMs} ms` : 'low latency';
     document.querySelector('#sessionLabel').textContent = 'LIVE';
     document.querySelector('.session-badge').classList.add('is-live');
     document.querySelector('#deviceState').classList.add('is-live');
@@ -358,6 +377,10 @@ async function startEngine() {
     toast('Аудиодвижок запущен', info.deviceLabel, 'success');
   } catch (error) {
     await engine.stop();
+    document.querySelector('#sessionLabel').textContent = 'НЕТ ДОСТУПА';
+    document.querySelector('#latencyLabel').textContent = 'проверьте микрофон';
+    document.querySelector('#deviceState').classList.remove('is-live');
+    document.querySelector('#deviceState strong').textContent = 'Нужен доступ';
     toast('Микрофон не запущен', friendlyMediaError(error), 'error');
   } finally {
     button.disabled = false;
@@ -369,11 +392,11 @@ async function startEngine() {
 async function stopEngine() {
   if (engine.mediaRecorder?.state === 'recording') await stopRecording();
   await engine.stop();
-  document.querySelector('#sessionLabel').textContent = 'OFFLINE';
+  document.querySelector('#sessionLabel').textContent = 'ГОТОВ';
   document.querySelector('#latencyLabel').textContent = '— ms';
   document.querySelector('.session-badge').classList.remove('is-live');
   document.querySelector('#deviceState').classList.remove('is-live');
-  document.querySelector('#deviceState strong').textContent = 'Остановлен';
+  document.querySelector('#deviceState strong').textContent = 'Готов к запуску';
   document.querySelector('#engineButton').classList.remove('is-live');
   document.querySelector('#engineButton b').textContent = 'Запустить';
   document.querySelector('#recordButton').disabled = true;
@@ -525,6 +548,93 @@ function toast(title, message, type = '') {
 
 const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
+function formatBytes(bytes) {
+  const value = Number(bytes) || 0;
+  if (value < 1024 * 1024) return `${Math.max(1, Math.round(value / 1024))} KB`;
+  return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function setUpdateProgress(percent, label) {
+  const progress = document.querySelector('#updateProgress');
+  progress.hidden = false;
+  progress.querySelector('i').style.width = `${clamp(Number(percent) || 0, 0, 100)}%`;
+  progress.querySelector('span').textContent = label;
+  progress.querySelector('b').textContent = `${Math.round(Number(percent) || 0)}%`;
+}
+
+async function downloadAvailableUpdate() {
+  const action = document.querySelector('#updateActionButton');
+  action.disabled = true;
+  action.textContent = 'Загрузка…';
+  setUpdateProgress(0, 'Подготовка и проверка SHA-256');
+  const result = await window.voxMikoDesktop?.downloadUpdate?.();
+  if (!result?.ok) {
+    action.disabled = false;
+    action.textContent = 'Повторить загрузку';
+    document.querySelector('#updateStatusChip').textContent = 'ОШИБКА';
+    document.querySelector('#updateDescription').textContent = result?.message || 'Не удалось скачать обновление.';
+    toast('Обновление не загружено', result?.message || 'Проверьте интернет-соединение.', 'error');
+    return;
+  }
+  setUpdateProgress(100, 'SHA-256 подтверждён · готово к установке');
+  document.querySelector('#updateStatusChip').textContent = 'ПРОВЕРЕНО';
+  document.querySelector('#updateDescription').textContent = `Версия ${result.version} скачана и проверена. Установка откроется в фирменном мастере VoxMiko.`;
+  action.disabled = false;
+  action.dataset.action = 'install';
+  action.textContent = 'Установить и перезапустить';
+  toast('Обновление готово', `Версия ${result.version} прошла проверку SHA-256.`, 'success');
+}
+
+async function checkForUpdates({ silent = false, autoDownload = false } = {}) {
+  if (!window.voxMikoDesktop?.checkForUpdates) return;
+  const checkButton = document.querySelector('#checkUpdateButton');
+  const action = document.querySelector('#updateActionButton');
+  checkButton.disabled = true;
+  checkButton.textContent = 'Проверка…';
+  document.querySelector('#updateStatusChip').textContent = 'ПОИСК';
+  const result = await window.voxMikoDesktop.checkForUpdates();
+  checkButton.disabled = false;
+  checkButton.textContent = 'Проверить сейчас';
+  if (result.status === 'available') {
+    document.querySelector('#updateStatusChip').textContent = `v${result.version}`;
+    document.querySelector('#updateDescription').textContent = `Доступна версия ${result.version} · ${formatBytes(result.size)}. Скачивание идёт только с публичного GitHub Release.`;
+    action.hidden = false;
+    action.disabled = false;
+    action.dataset.action = 'download';
+    action.textContent = 'Скачать обновление';
+    if (!silent) toast('Найдено обновление', `VoxMiko Studio ${result.version}`, 'success');
+    if (autoDownload) await downloadAvailableUpdate();
+    return;
+  }
+  action.hidden = true;
+  if (result.status === 'up-to-date') {
+    document.querySelector('#updateStatusChip').textContent = 'АКТУАЛЬНО';
+    document.querySelector('#updateDescription').textContent = `Установлена актуальная версия ${result.currentVersion}.`;
+    if (!silent) toast('Обновлений нет', 'Установлена последняя доступная версия.', 'success');
+  } else {
+    document.querySelector('#updateStatusChip').textContent = 'НЕТ СВЯЗИ';
+    document.querySelector('#updateDescription').textContent = result.message || 'Сервер обновлений временно недоступен. Приложение продолжит работать офлайн.';
+    if (!silent) toast('Проверка не удалась', result.message || 'Проверьте интернет-соединение.', 'error');
+  }
+}
+
+async function handleUpdateAction() {
+  const action = document.querySelector('#updateActionButton');
+  if (action.dataset.action !== 'install') {
+    await downloadAvailableUpdate();
+    return;
+  }
+  action.disabled = true;
+  action.textContent = 'Запуск установщика…';
+  if (engine.running) await stopEngine();
+  const result = await window.voxMikoDesktop?.installUpdate?.();
+  if (!result?.ok) {
+    action.disabled = false;
+    action.textContent = 'Установить и перезапустить';
+    toast('Установка не запущена', result?.message || 'Повторите попытку.', 'error');
+  }
+}
+
 function playStartupSound() {
   if (!state.sound) return;
   try {
@@ -653,6 +763,27 @@ function bindEvents() {
     if (state.sound) playStartupSound();
     saveState();
   });
+  document.querySelector('#autoStartToggle').addEventListener('change', async (event) => {
+    state.autoStartAudio = event.target.checked;
+    saveState();
+    if (state.autoStartAudio && !engine.running && document.querySelector('#inputDevice').value) await startEngine();
+  });
+  document.querySelector('#lowLatencyToggle').addEventListener('change', async (event) => {
+    state.lowLatency = event.target.checked;
+    saveState();
+    if (engine.running) { await stopEngine(); await startEngine(); }
+    toast('Режим задержки', state.lowLatency ? 'Low Latency: pitch-shift обходится, DSP использует минимальный буфер.' : 'Balanced: доступны все Voice FX.', 'success');
+  });
+  document.querySelector('#autoUpdateToggle').addEventListener('change', (event) => {
+    state.autoUpdate = event.target.checked;
+    saveState();
+    if (state.autoUpdate) checkForUpdates({ autoDownload: true });
+  });
+  document.querySelector('#checkUpdateButton').addEventListener('click', () => checkForUpdates());
+  document.querySelector('#updateActionButton').addEventListener('click', handleUpdateAction);
+  window.voxMikoDesktop?.onUpdateProgress?.(({ percent, received, total }) => {
+    setUpdateProgress(percent, total ? `Скачано ${formatBytes(received)} из ${formatBytes(total)}` : `Скачано ${formatBytes(received)}`);
+  });
   document.querySelector('#calibrateButton').addEventListener('click', () => document.querySelector('#calibrationDialog').showModal());
   document.querySelector('#closeCalibration').addEventListener('click', () => { if (!calibrationRunning) document.querySelector('#calibrationDialog').close(); });
   document.querySelector('#startCalibration').addEventListener('click', runCalibration);
@@ -688,19 +819,33 @@ async function initialise() {
   document.querySelector('#motionToggle').checked = state.motion;
   document.body.classList.toggle('motion-off', !state.motion);
   document.querySelector('#soundToggle').checked = state.sound;
+  document.querySelector('#autoStartToggle').checked = state.autoStartAudio;
+  document.querySelector('#lowLatencyToggle').checked = state.lowLatency;
+  document.querySelector('#autoUpdateToggle').checked = state.autoUpdate;
   const currentPreset = SOUND_PRESETS[activePresetId] || MICROPHONE_PRESETS.find((item) => item.id === activePresetId)?.preset;
-  document.querySelector('#activePresetLabel').textContent = currentPreset?.name || 'Custom';
+  syncPresetIdentity(currentPreset || { name: 'Custom', description: 'Сохранённая пользовательская настройка.' });
   document.querySelectorAll('[data-preset]').forEach((card) => card.classList.toggle('is-active', card.dataset.preset === activePresetId));
   boot(64, 'Поиск аудиоустройств…');
-  await refreshDevices(state.deviceId);
+  const devices = await refreshDevices(state.deviceId);
+  if (state.autoStartAudio && devices.length) {
+    boot(76, 'Подключение микрофона…');
+    await startEngine();
+  } else if (devices.length) {
+    document.querySelector('#deviceState strong').textContent = 'Готов к запуску';
+    document.querySelector('#sessionLabel').textContent = 'ГОТОВ';
+  }
   boot(84, 'Проверка DSP-модулей…');
   const version = await window.voxMikoDesktop?.getVersion?.();
-  if (version) document.querySelector('#versionLabel').textContent = `v${version} · EXPERIMENTAL`;
+  if (version) {
+    document.querySelector('#versionLabel').textContent = `v${version} · EXPERIMENTAL`;
+    document.querySelector('#currentUpdateVersion').textContent = `v${version}`;
+  }
   drawEq(); animate();
   boot(100, 'Студия готова');
   await wait(520);
   document.querySelector('#bootScreen').classList.add('is-ready');
   window.setTimeout(() => document.querySelector('#bootScreen')?.remove(), 900);
+  if (state.autoUpdate) window.setTimeout(() => checkForUpdates({ silent: true, autoDownload: true }), 1500);
 }
 
 initialise().catch((error) => {

@@ -12,6 +12,14 @@ contextBridge.exposeInMainWorld('voxMikoDesktop', {
     return () => ipcRenderer.removeListener('window:maximized', listener);
   },
   getVersion: () => ipcRenderer.invoke('app:version'),
+  checkForUpdates: () => ipcRenderer.invoke('update:check'),
+  downloadUpdate: () => ipcRenderer.invoke('update:download'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
+  onUpdateProgress: (callback) => {
+    const listener = (_event, progress) => callback(progress);
+    ipcRenderer.on('update:progress', listener);
+    return () => ipcRenderer.removeListener('update:progress', listener);
+  },
   exportPreset: (payload) => ipcRenderer.invoke('preset:save', payload),
   importPreset: () => ipcRenderer.invoke('preset:open'),
   saveRecording: (bytes, suggestedName) => ipcRenderer.invoke('recording:save', bytes, suggestedName),

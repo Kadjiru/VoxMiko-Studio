@@ -9,6 +9,7 @@ export class AudioEngine {
     this.nodes = {};
     this.params = {};
     this.enabled = {};
+    this.lowLatency = true;
     this.monitoring = false;
     this.mediaRecorder = null;
     this.recordedChunks = [];
@@ -28,8 +29,9 @@ export class AudioEngine {
     return devices.filter((device) => device.kind === 'audioinput');
   }
 
-  async start(deviceId, params, enabled) {
+  async start(deviceId, params, enabled, options = {}) {
     await this.stop();
+    this.lowLatency = options.lowLatency !== false;
     const audioConstraints = {
       channelCount: { ideal: 1 },
       sampleRate: { ideal: 48000 },
@@ -41,7 +43,10 @@ export class AudioEngine {
     if (deviceId) audioConstraints.deviceId = { exact: deviceId };
 
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
-    this.context = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 });
+    this.context = new AudioContext({
+      latencyHint: this.lowLatency ? 0.001 : 'interactive',
+      sampleRate: 48000,
+    });
     await this.context.audioWorklet.addModule('./worklets/voice-processor.js');
     await this.context.resume();
 
@@ -90,11 +95,25 @@ export class AudioEngine {
     const compressor = context.createDynamicsCompressor();
     compressor.knee.value = 7;
     const makeup = context.createGain();
+    const bassEnhancer = context.createBiquadFilter();
+    bassEnhancer.type = 'lowshelf';
+    bassEnhancer.frequency.value = 135;
     const voice = new AudioWorkletNode(context, 'voxmiko-voice', {
       numberOfInputs: 1,
       numberOfOutputs: 1,
       outputChannelCount: [1],
     });
+
+    const pluginMix = context.createGain();
+    const pluginDry = context.createGain();
+    const exciterHighpass = context.createBiquadFilter();
+    exciterHighpass.type = 'highpass';
+    exciterHighpass.frequency.value = 4300;
+    exciterHighpass.Q.value = 0.7;
+    const exciterDrive = context.createWaveShaper();
+    exciterDrive.curve = this.#createSaturationCurve(2.5);
+    exciterDrive.oversample = this.lowLatency ? 'none' : '2x';
+    const exciterGain = context.createGain();
 
     const mixBus = context.createGain();
     const dryBus = context.createGain();
@@ -125,10 +144,12 @@ export class AudioEngine {
     monitorGain.gain.value = 0;
     const recordDestination = context.createMediaStreamDestination();
 
-    source.connect(inputGain).connect(preAnalyser).connect(highpass).connect(denoiser).connect(gate).connect(body).connect(presence).connect(air).connect(deesser).connect(compressor).connect(makeup).connect(voice);
-    voice.connect(dryBus).connect(mixBus);
-    voice.connect(reverbSend).connect(convolver).connect(mixBus);
-    voice.connect(delaySend).connect(delay).connect(delayTone).connect(mixBus);
+    source.connect(inputGain).connect(preAnalyser).connect(highpass).connect(denoiser).connect(gate).connect(body).connect(presence).connect(air).connect(deesser).connect(compressor).connect(makeup).connect(bassEnhancer).connect(voice);
+    voice.connect(pluginDry).connect(pluginMix);
+    voice.connect(exciterHighpass).connect(exciterDrive).connect(exciterGain).connect(pluginMix);
+    pluginMix.connect(dryBus).connect(mixBus);
+    pluginMix.connect(reverbSend).connect(convolver).connect(mixBus);
+    pluginMix.connect(delaySend).connect(delay).connect(delayTone).connect(mixBus);
     delayTone.connect(delayFeedback).connect(delay);
     mixBus.connect(limiter).connect(masterGain).connect(outputAnalyser);
     outputAnalyser.connect(monitorGain).connect(context.destination);
@@ -136,7 +157,8 @@ export class AudioEngine {
 
     this.nodes = {
       source, inputGain, preAnalyser, denoiser, gate, highpass, body, presence, air, deesser,
-      compressor, makeup, voice, mixBus, dryBus, reverbSend, convolver, delaySend,
+      compressor, makeup, bassEnhancer, voice, pluginMix, pluginDry, exciterHighpass,
+      exciterDrive, exciterGain, mixBus, dryBus, reverbSend, convolver, delaySend,
       delay, delayFeedback, delayTone, limiter, masterGain, outputAnalyser,
       monitorGain, recordDestination,
     };
@@ -149,7 +171,8 @@ export class AudioEngine {
     return {
       sampleRate: settings.sampleRate || context.sampleRate,
       channelCount: settings.channelCount || 1,
-      latencyMs: Math.round(((context.baseLatency || 0) + (context.outputLatency || 0)) * 1000),
+      latencyMs: Math.max(1, Math.round((context.baseLatency || (128 / context.sampleRate)) * 1000)),
+      monitorLatencyMs: Math.round(((context.baseLatency || 0) + (context.outputLatency || 0)) * 1000),
       deviceLabel: this.stream.getAudioTracks()[0]?.label || 'Microphone',
     };
   }
@@ -217,6 +240,8 @@ export class AudioEngine {
       case 'compThreshold': n.compressor.threshold.setTargetAtTime(p.compThreshold, t, 0.01); break;
       case 'compRatio': n.compressor.ratio.setTargetAtTime(p.compRatio, t, 0.01); break;
       case 'compMakeup': n.makeup.gain.setTargetAtTime(dbToGain(p.compMakeup), t, 0.01); break;
+      case 'bassEnhance': n.bassEnhancer.gain.setTargetAtTime(p.bassEnhance, t, 0.01); break;
+      case 'exciterAmount': n.exciterGain.gain.setTargetAtTime(p.exciterAmount, t, 0.01); break;
       case 'voicePitch': this.#setWorklet(n.voice, 'semitones', p.voicePitch); break;
       case 'voiceMix': this.#setWorklet(n.voice, 'mix', p.voiceMix); break;
       case 'robotAmount': this.#setWorklet(n.voice, 'robot', p.robotAmount); break;
@@ -249,7 +274,10 @@ export class AudioEngine {
     this.#setWorklet(n.deesser, 'amount', e.deesser === false ? 0 : p.deEssAmount);
     n.compressor.ratio.setTargetAtTime(e.compressor === false ? 1 : p.compRatio, t, 0.008);
     n.makeup.gain.setTargetAtTime(dbToGain(e.compressor === false ? 0 : p.compMakeup), t, 0.008);
-    this.#setWorklet(n.voice, 'mix', e.voice === false ? 0 : p.voiceMix);
+    n.bassEnhancer.gain.setTargetAtTime(e.bass === false ? 0 : p.bassEnhance, t, 0.008);
+    n.exciterGain.gain.setTargetAtTime(e.exciter === false ? 0 : p.exciterAmount, t, 0.008);
+    const pitchNeedsBuffer = Math.abs(p.voicePitch) > 0.05 && p.voiceMix > 0;
+    this.#setWorklet(n.voice, 'mix', e.voice === false || (this.lowLatency && pitchNeedsBuffer) ? 0 : p.voiceMix);
     this.#setWorklet(n.voice, 'robot', e.voice === false ? 0 : p.robotAmount);
     this.#setWorklet(n.voice, 'drive', e.voice === false ? 0 : p.drive);
     n.reverbSend.gain.setTargetAtTime(e.fx === false ? 0 : p.reverbMix, t, 0.008);
@@ -339,6 +367,17 @@ export class AudioEngine {
       }
     }
     return impulse;
+  }
+
+  #createSaturationCurve(amount) {
+    const size = 2048;
+    const curve = new Float32Array(size);
+    const scale = Math.tanh(amount);
+    for (let i = 0; i < size; i += 1) {
+      const x = (i * 2) / (size - 1) - 1;
+      curve[i] = Math.tanh(x * amount) / scale;
+    }
+    return curve;
   }
 }
 

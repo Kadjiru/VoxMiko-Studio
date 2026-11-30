@@ -88,3 +88,14 @@ if ($iscc) {
   Write-Warning 'Inno Setup 7 was not found. Portable ZIP was created; install Inno Setup 7 and rerun build.ps1 to create the styled installer.'
 }
 
+$artifacts = @($portableZip)
+$setupPath = Join-Path $distRoot 'VoxMiko-Studio-0.1.0-beta.1-win-x64-setup.exe'
+if (Test-Path -LiteralPath $setupPath) { $artifacts += $setupPath }
+$checksumLines = foreach ($artifact in $artifacts) {
+  $hash = (Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
+  "$hash  $(Split-Path -Leaf $artifact)"
+}
+$checksumsOutput = Join-Path $projectRoot 'SHA256SUMS.txt'
+Set-Content -LiteralPath $checksumsOutput -Value $checksumLines -Encoding ascii
+Write-Host "Checksums: $checksumsOutput"
+
