@@ -1,0 +1,19 @@
+'use strict';
+
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('voxMikoDesktop', {
+  windowControl: (action) => {
+    if (['minimize', 'maximize', 'close'].includes(action)) ipcRenderer.send('window:control', action);
+  },
+  onMaximized: (callback) => {
+    const listener = (_event, maximized) => callback(Boolean(maximized));
+    ipcRenderer.on('window:maximized', listener);
+    return () => ipcRenderer.removeListener('window:maximized', listener);
+  },
+  getVersion: () => ipcRenderer.invoke('app:version'),
+  exportPreset: (payload) => ipcRenderer.invoke('preset:save', payload),
+  importPreset: () => ipcRenderer.invoke('preset:open'),
+  saveRecording: (bytes, suggestedName) => ipcRenderer.invoke('recording:save', bytes, suggestedName),
+});
+

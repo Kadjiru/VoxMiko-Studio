@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="ru" data-theme="sakura">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self' voxmiko:; script-src 'self' voxmiko:; style-src 'self' voxmiko:; img-src 'self' voxmiko: data:; media-src 'self' blob:; worker-src 'self' blob: voxmiko:; connect-src 'self' voxmiko:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>VoxMiko Studio</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="backdrop" aria-hidden="true">
+      <span class="orb orb-a"></span><span class="orb orb-b"></span><span class="grid-glow"></span>
+    </div>
+    <div class="boot-screen" id="bootScreen" role="status" aria-live="polite">
+      <div class="boot-aura"></div>
+      <div class="boot-logo">
+        <div class="brand-mark boot-mark" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="boot-wordmark"><strong>VOXMIKO</strong><span>STUDIO</span></div>
+      </div>
+      <p>MICROPHONE SIGNAL LAB</p>
+      <div class="boot-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="boot-progress"><i id="bootProgress"></i></div>
+      <div class="boot-status"><span id="bootStatus">Проверка компонентов…</span><b id="bootPercent">0%</b></div>
+      <small>0.1.0 BETA · EXPERIMENTAL BUILD</small>
+    </div>
+
+    <header class="titlebar">
+      <div class="brand brand--compact">
+        <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div><strong>VOXMIKO</strong><span>STUDIO</span></div>
+      </div>
+      <div class="titlebar-drag"><span>MICROPHONE SIGNAL LAB</span></div>
+      <div class="window-actions">
+        <button type="button" data-window="minimize" aria-label="Свернуть">—</button>
+        <button type="button" data-window="maximize" aria-label="Развернуть">□</button>
+        <button type="button" class="window-close" data-window="close" aria-label="Закрыть">×</button>
+      </div>
+    </header>
+
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <p class="eyebrow">CONTROL ROOM</p>
+          <h1>Голос.<br /><em>Под контролем.</em></h1>
+        </div>
+
+        <nav class="main-nav" aria-label="Разделы приложения">
+          <button type="button" class="nav-item is-active" data-view-target="studio">
+            <span class="nav-icon">◈</span><span>Студия</span><small>LIVE</small>
+          </button>
+          <button type="button" class="nav-item" data-view-target="profiles">
+            <span class="nav-icon">▦</span><span>Профили</span>
+          </button>
+          <button type="button" class="nav-item" data-view-target="voice">
+            <span class="nav-icon">≋</span><span>Голос FX</span>
+          </button>
+          <button type="button" class="nav-item" data-view-target="help">
+            <span class="nav-icon">?</span><span>Справка</span><small>GUIDE</small>
+          </button>
+          <button type="button" class="nav-item" data-view-target="settings">
+            <span class="nav-icon">◇</span><span>Настройки</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-foot">
+          <div class="device-state" id="deviceState">
+            <span class="status-dot"></span>
+            <div><small>АУДИОДВИЖОК</small><strong>Остановлен</strong></div>
+          </div>
+          <p>DSP локально · без облака</p>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <section class="view is-active" data-view="studio">
+          <div class="view-heading">
+            <div>
+              <p class="eyebrow">REAL-TIME WORKSPACE</p>
+              <h2>Микрофонная студия</h2>
+            </div>
+            <div class="session-badge"><span></span><b id="sessionLabel">OFFLINE</b><small id="latencyLabel">— ms</small></div>
+          </div>
+
+          <section class="hero-console panel">
+            <div class="hero-copy">
+              <div class="profile-chip">FIFINE AM8 · USB / XLR</div>
+              <h3>Точный старт.<br /><span>Твой характер.</span></h3>
+              <p>Базовый профиль учитывает басовитую подачу AM8. Короткая калибровка подстроит гейт и усиление под комнату и голос.</p>
+              <div class="hero-actions">
+                <button type="button" class="button button--primary" id="calibrateButton"><span>◎</span> Калибровать</button>
+                <button type="button" class="button button--ghost" data-view-target="profiles">Профили</button>
+              </div>
+            </div>
+            <div class="hero-visual" id="animeVisual">
+              <div class="signal-rings"><i></i><i></i><i></i></div>
+              <img src="./assets/engineer.png" alt="Аниме-звукорежиссёр VoxMiko" />
+              <div class="hero-caption"><strong>MIKO</strong><span>Signal assistant</span></div>
+            </div>
+          </section>
+
+          <section class="transport panel" aria-label="Управление аудио">
+            <div class="device-picker">
+              <label for="inputDevice">ИСТОЧНИК</label>
+              <div class="select-wrap">
+                <select id="inputDevice"><option value="">Поиск микрофонов…</option></select>
+              </div>
+            </div>
+            <button type="button" class="transport-main" id="engineButton">
+              <span class="power-icon">◉</span><span><small>АУДИО</small><b>Запустить</b></span>
+            </button>
+            <label class="switch-control">
+              <span><small>МОНИТОРИНГ</small><b>Наушники</b></span>
+              <input type="checkbox" id="monitorToggle" /><i></i>
+            </label>
+            <button type="button" class="record-button" id="recordButton" disabled>
+              <span></span><div><small>ЗАПИСЬ</small><b id="recordLabel">Начать</b></div>
+            </button>
+            <div class="preset-summary"><small>ПРОФИЛЬ</small><strong id="activePresetLabel">AM8 Natural</strong></div>
+          </section>
+
+          <section class="meter-deck panel">
+            <div class="meter-column">
+              <div class="meter-title"><span>IN</span><strong id="inputDb">−∞</strong></div>
+              <div class="level-track"><i id="inputMeter"></i><b class="meter-peak"></b></div>
+            </div>
+            <div class="scope-wrap">
+              <div class="scope-head"><span>LIVE SPECTRUM</span><small>20 Hz</small><small>200</small><small>2k</small><small>20k</small></div>
+              <canvas id="spectrumCanvas" width="960" height="180" aria-label="Спектр обработанного сигнала"></canvas>
+            </div>
+            <div class="meter-column meter-column--out">
+              <div class="meter-title"><span>OUT</span><strong id="outputDb">−∞</strong></div>
+              <div class="level-track"><i id="outputMeter"></i><b class="meter-peak"></b></div>
+            </div>
+          </section>
+
+          <div class="signal-chain" aria-label="Цепочка обработки">
+            <article class="module-card panel" data-module-card="input">
+              <header><div><span>01</span><div><small>PREAMP</small><h3>Вход</h3></div></div><button class="module-power is-on" data-module="input" aria-label="Включить вход">●</button></header>
+              <div class="module-body module-body--input">
+                <label class="fader-control">
+                  <span>TRIM</span><input type="range" min="-12" max="12" step="0.1" value="0" data-param="inputGain" />
+                  <output data-value-for="inputGain">0.0 dB</output>
+                </label>
+                <div class="input-readout"><small>FORMAT</small><b id="formatLabel">48 kHz · mono</b><small>HEADROOM</small><b id="headroomLabel">— dB</b></div>
+              </div>
+            </article>
+
+            <article class="module-card panel">
+              <header><div><span>02</span><div><small>DENOISE & DYNAMICS</small><h3>Noise Control</h3></div></div><div class="noise-toggle-group"><button class="module-power is-on" data-module="denoise" aria-label="Включить адаптивное шумоподавление" title="Noise Reduction">NR</button><button class="module-power is-on" data-module="gate" aria-label="Включить шумовой гейт" title="Noise Gate">G</button></div></header>
+              <label class="mini-control noise-control"><span>Подавление фона</span><input type="range" min="0" max="24" step="1" value="9" data-param="noiseReduction" /><output data-value-for="noiseReduction">9 dB</output></label>
+              <div class="knob-grid knob-grid--2">
+                <label class="knob-control"><span class="knob"><input type="range" min="-65" max="-20" step="1" value="-46" data-param="gateThreshold" /></span><b>Порог</b><output data-value-for="gateThreshold">−46 dB</output></label>
+                <label class="knob-control"><span class="knob"><input type="range" min="-70" max="-8" step="1" value="-38" data-param="gateFloor" /></span><b>Пол</b><output data-value-for="gateFloor">−38 dB</output></label>
+              </div>
+              <div class="reduction-bar"><span>OPEN</span><i id="gateIndicator"></i><span>CLOSED</span></div>
+            </article>
+
+            <article class="module-card panel module-card--eq" data-module-card="eq">
+              <header><div><span>03</span><div><small>TONE SHAPER</small><h3>AM8 EQ</h3></div></div><button class="module-power is-on" data-module="eq" aria-label="Включить эквалайзер">●</button></header>
+              <canvas id="eqCanvas" width="520" height="148" aria-label="Частотная характеристика эквалайзера"></canvas>
+              <div class="eq-controls">
+                <label><span>HPF</span><input type="range" min="40" max="140" step="1" value="70" data-param="highpass" /><output data-value-for="highpass">70 Hz</output></label>
+                <label><span>Тело</span><input type="range" min="-9" max="9" step="0.5" value="-2.5" data-param="eqBody" /><output data-value-for="eqBody">−2.5 dB</output></label>
+                <label><span>Ясность</span><input type="range" min="-9" max="9" step="0.5" value="2" data-param="eqPresence" /><output data-value-for="eqPresence">+2.0 dB</output></label>
+                <label><span>Воздух</span><input type="range" min="-9" max="9" step="0.5" value="1" data-param="eqAir" /><output data-value-for="eqAir">+1.0 dB</output></label>
+              </div>
+            </article>
+
+            <article class="module-card panel" data-module-card="deesser">
+              <header><div><span>04</span><div><small>SIBILANCE</small><h3>De-Esser</h3></div></div><button class="module-power is-on" data-module="deesser" aria-label="Включить де-эссер">●</button></header>
+              <div class="knob-grid knob-grid--2">
+                <label class="knob-control"><span class="knob"><input type="range" min="-42" max="-12" step="1" value="-27" data-param="deEssThreshold" /></span><b>Порог</b><output data-value-for="deEssThreshold">−27 dB</output></label>
+                <label class="knob-control"><span class="knob"><input type="range" min="0" max="1" step="0.01" value="0.42" data-param="deEssAmount" /></span><b>Amount</b><output data-value-for="deEssAmount">42%</output></label>
+              </div>
+              <label class="mini-control"><span>Частота</span><input type="range" min="3500" max="10000" step="100" value="6200" data-param="deEssFrequency" /><output data-value-for="deEssFrequency">6.2 kHz</output></label>
+            </article>
+
+            <article class="module-card panel" data-module-card="compressor">
+              <header><div><span>05</span><div><small>LEVELER</small><h3>Compressor</h3></div></div><button class="module-power is-on" data-module="compressor" aria-label="Включить компрессор">●</button></header>
+              <div class="knob-grid knob-grid--3">
+                <label class="knob-control"><span class="knob"><input type="range" min="-42" max="-6" step="1" value="-22" data-param="compThreshold" /></span><b>Порог</b><output data-value-for="compThreshold">−22 dB</output></label>
+                <label class="knob-control"><span class="knob"><input type="range" min="1" max="12" step="0.1" value="3.2" data-param="compRatio" /></span><b>Ratio</b><output data-value-for="compRatio">3.2:1</output></label>
+                <label class="knob-control"><span class="knob"><input type="range" min="0" max="12" step="0.5" value="3" data-param="compMakeup" /></span><b>Makeup</b><output data-value-for="compMakeup">+3.0 dB</output></label>
+              </div>
+              <div class="compressor-foot"><span>GR</span><div><i id="compressionMeter"></i></div><strong id="compressionLabel">0.0 dB</strong></div>
+            </article>
+
+            <article class="module-card panel module-card--voice" data-module-card="voice">
+              <header><div><span>06</span><div><small>CHARACTER</small><h3>Voice Forge</h3></div></div><button class="module-power" data-module="voice" aria-label="Включить эффекты голоса">●</button></header>
+              <div class="voice-mini-modes">
+                <button type="button" class="is-active" data-voice-mode="natural">Natural</button><button type="button" data-voice-mode="deep">Deep</button><button type="button" data-voice-mode="anime">Anime</button><button type="button" data-voice-mode="robot">Robot</button>
+              </div>
+              <div class="knob-grid knob-grid--3">
+                <label class="knob-control"><span class="knob"><input type="range" min="-12" max="12" step="0.1" value="0" data-param="voicePitch" /></span><b>Pitch</b><output data-value-for="voicePitch">0.0 st</output></label>
+                <label class="knob-control"><span class="knob"><input type="range" min="0" max="1" step="0.01" value="0" data-param="voiceMix" /></span><b>Mix</b><output data-value-for="voiceMix">0%</output></label>
+                <label class="knob-control"><span class="knob"><input type="range" min="0" max="1" step="0.01" value="0.06" data-param="drive" /></span><b>Drive</b><output data-value-for="drive">6%</output></label>
+              </div>
+            </article>
+
+            <article class="module-card panel" data-module-card="fx">
+              <header><div><span>07</span><div><small>SPATIAL</small><h3>FX Sends</h3></div></div><button class="module-power is-on" data-module="fx" aria-label="Включить пространственные эффекты">●</button></header>
+              <div class="send-row"><span>REV</span><input type="range" min="0" max="0.5" step="0.01" value="0.08" data-param="reverbMix" /><output data-value-for="reverbMix">8%</output></div>
+              <div class="send-row"><span>DLY</span><input type="range" min="0" max="0.45" step="0.01" value="0" data-param="delayMix" /><output data-value-for="delayMix">0%</output></div>
+              <div class="send-row"><span>TIME</span><input type="range" min="0.04" max="0.6" step="0.01" value="0.18" data-param="delayTime" /><output data-value-for="delayTime">180 ms</output></div>
+            </article>
+
+            <article class="module-card panel" data-module-card="master">
+              <header><div><span>08</span><div><small>FINAL</small><h3>Master</h3></div></div><button class="module-power is-on" data-module="master" aria-label="Включить мастер">●</button></header>
+              <div class="master-layout">
+                <label class="fader-control fader-control--master"><span>OUTPUT</span><input type="range" min="-18" max="6" step="0.1" value="-2" data-param="masterGain" /><output data-value-for="masterGain">−2.0 dB</output></label>
+                <div class="limiter-state"><span>TRUE PEAK GUARD</span><strong>−1.0 dB</strong><small>Limiter always last</small></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="view" data-view="profiles">
+          <div class="view-heading"><div><p class="eyebrow">STARTING POINTS</p><h2>Профили звучания</h2></div><button type="button" class="button button--primary" id="saveCustomPreset">+ Сохранить снимок</button></div>
+          <div class="profile-note panel"><div class="note-icon">i</div><p><strong>Пресет — не финальная истина.</strong> Голос, комната и дистанция важнее модели микрофона. Выберите характер, затем запустите калибровку и оцените запись в наушниках.</p></div>
+          <div class="preset-grid">
+            <button type="button" class="preset-card panel is-active" data-preset="am8-natural"><span class="preset-number">01</span><i class="preset-wave">⌁⌁⌁</i><h3>AM8 Natural</h3><p>Чистая речь, аккуратный низ и мягкая ясность.</p><small>УНИВЕРСАЛЬНЫЙ</small></button>
+            <button type="button" class="preset-card panel" data-preset="warm-broadcast"><span class="preset-number">02</span><i class="preset-wave">≋≋≋</i><h3>Warm Broadcast</h3><p>Плотная подача для стримов и подкастов.</p><small>ТЁПЛЫЙ</small></button>
+            <button type="button" class="preset-card panel" data-preset="clean-stream"><span class="preset-number">03</span><i class="preset-wave">∿∿∿</i><h3>Clean Stream</h3><p>Выразительная речь поверх игры и музыки.</p><small>ЯРКИЙ</small></button>
+            <button type="button" class="preset-card panel" data-preset="night-whisper"><span class="preset-number">04</span><i class="preset-wave">﹏﹏﹏</i><h3>Night Whisper</h3><p>Ближний тихий голос с деликатным гейтом.</p><small>ТИХИЙ</small></button>
+          </div>
+          <div class="library-heading">
+            <div><p class="eyebrow">FIFINE LIBRARY</p><h3>Популярные модели</h3></div>
+            <p>Стартовые профили по типу капсюля и заявленному характеру. После выбора пройдите калибровку под свою комнату.</p>
+          </div>
+          <div class="microphone-preset-grid" id="microphonePresetGrid"></div>
+          <div class="preset-tools panel">
+            <div><h3>Перенос настроек</h3><p>Экспортируйте пресет в JSON или загрузите его на другом компьютере.</p></div>
+            <button type="button" class="button button--ghost" id="importPreset">Импорт</button><button type="button" class="button button--ghost" id="exportPreset">Экспорт текущего</button>
+          </div>
+          <div id="customPresetGrid" class="custom-preset-grid"></div>
+        </section>
+
+        <section class="view" data-view="voice">
+          <div class="view-heading"><div><p class="eyebrow">CREATIVE PROCESSING</p><h2>Изменение голоса</h2></div><div class="beta-chip">REAL-TIME BETA</div></div>
+          <div class="voice-lab">
+            <div class="voice-stage panel">
+              <div class="voice-orbit"><span></span><span></span><span></span><b>VOX</b></div>
+              <h3 id="voiceModeTitle">Natural</h3><p id="voiceModeDescription">Чистый тракт без изменения высоты.</p>
+              <div class="voice-mode-grid">
+                <button type="button" class="is-active" data-voice-mode="natural"><b>◎</b><span>Natural</span></button>
+                <button type="button" data-voice-mode="deep"><b>◒</b><span>Deep</span></button>
+                <button type="button" data-voice-mode="anime"><b>✦</b><span>Anime</span></button>
+                <button type="button" data-voice-mode="robot"><b>▦</b><span>Robot</span></button>
+                <button type="button" data-voice-mode="radio"><b>⌁</b><span>Radio</span></button>
+              </div>
+            </div>
+            <div class="voice-rack panel">
+              <header><div><p class="eyebrow">VOICE FORGE</p><h3>Тонкая настройка</h3></div><label class="switch-control"><span><b>Активен</b></span><input type="checkbox" id="voiceEnableToggle" /><i></i></label></header>
+              <div class="large-controls">
+                <label><span><b>Высота</b><output data-value-for="voicePitch">0.0 st</output></span><input type="range" min="-12" max="12" step="0.1" value="0" data-param="voicePitch" /></label>
+                <label><span><b>Смешивание</b><output data-value-for="voiceMix">0%</output></span><input type="range" min="0" max="1" step="0.01" value="0" data-param="voiceMix" /></label>
+                <label><span><b>Robot carrier</b><output data-value-for="robotAmount">0%</output></span><input type="range" min="0" max="1" step="0.01" value="0" data-param="robotAmount" /></label>
+                <label><span><b>Частота робота</b><output data-value-for="robotRate">72 Hz</output></span><input type="range" min="20" max="180" step="1" value="72" data-param="robotRate" /></label>
+                <label><span><b>Сатурация</b><output data-value-for="drive">6%</output></span><input type="range" min="0" max="1" step="0.01" value="0.06" data-param="drive" /></label>
+              </div>
+              <div class="voice-warning"><span>!</span><p>Сильное изменение pitch добавляет 20–45 мс алгоритмической задержки и может давать артефакты. Для разговора держитесь в пределах ±5 полутонов.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" data-view="help">
+          <div class="view-heading">
+            <div><p class="eyebrow">BUILT-IN HANDBOOK</p><h2>Справка по функциям</h2></div>
+            <span class="version-label">SIGNAL GUIDE · RU</span>
+          </div>
+
+          <section class="help-intro panel">
+            <div>
+              <span class="help-kicker">БЫСТРЫЙ СТАРТ</span>
+              <h3>От микрофона до готового голоса</h3>
+              <p>VoxMiko обрабатывает звук локально и в реальном времени. Начните с профиля своей модели, выполните калибровку, сделайте короткую запись и только затем корректируйте отдельные модули.</p>
+            </div>
+            <div class="help-actions">
+              <button type="button" class="button button--primary" data-view-target="profiles">Выбрать профиль</button>
+              <button type="button" class="button button--ghost" data-view-target="studio">Открыть студию</button>
+            </div>
+          </section>
+
+          <ol class="quick-start-grid" aria-label="Порядок первичной настройки">
+            <li class="panel"><b>01</b><div><strong>Позиция</strong><p>Говорите в верхнюю часть AM8 с 5–15 см. Для AM6 начните с 10–20 см и уменьшайте усиление, если слышна комната.</p></div></li>
+            <li class="panel"><b>02</b><div><strong>Профиль</strong><p>Откройте «Профили» и выберите точную или ближайшую модель FIFINE. Это безопасная стартовая точка, а не универсальный финал.</p></div></li>
+            <li class="panel"><b>03</b><div><strong>Калибровка</strong><p>Сначала дайте приложению услышать тишину, затем говорите обычным голосом. Будут подстроены Trim, Gate и Compressor.</p></div></li>
+            <li class="panel"><b>04</b><div><strong>Проверка</strong><p>Запишите 15–30 секунд речи. Слушайте в наушниках: нет ли обрезанных окончаний, свиста «с» и перегруза на громких словах.</p></div></li>
+          </ol>
+
+          <div class="help-section-heading"><div><p class="eyebrow">SIGNAL FLOW</p><h3>Цепочка обработки</h3></div><p>Сигнал проходит модули слева направо. Кнопка ● в карточке временно обходит модуль, чтобы можно было сравнить звук до и после.</p></div>
+          <div class="help-module-grid">
+            <article class="help-module panel"><span>01</span><div class="help-module-icon">↥</div><h3>Вход · Trim</h3><p>Регулирует уровень до всей обработки. Обычная речь должна оставлять запас; красная зона и хрип означают слишком высокий вход.</p><small>ЦЕЛЬ: ПИКИ ПРИМЕРНО −18…−10 dBFS</small></article>
+            <article class="help-module panel"><span>02</span><div class="help-module-icon">⌁</div><h3>Noise Control</h3><p>Адаптивное подавление ослабляет постоянный фон, а Gate приглушает канал в паузах. Слишком сильная обработка может сделать речь металлической.</p><small>NR 6–12 dB · НЕ СРЕЗАЙТЕ ОКОНЧАНИЯ</small></article>
+            <article class="help-module panel"><span>03</span><div class="help-module-icon">∿</div><h3>AM8 EQ</h3><p>HPF убирает гул и удары стола. «Тело» меняет плотность низа, «Ясность» — читаемость речи, «Воздух» — самый верх.</p><small>МЕНЯЙТЕ ПО 0.5–1.5 dB</small></article>
+            <article class="help-module panel"><span>04</span><div class="help-module-icon">S</div><h3>De-Esser</h3><p>Смягчает резкие «с» и «ш». Frequency выбирает область свиста, Threshold и Amount определяют момент и силу подавления.</p><small>СЛИШКОМ МНОГО = ШЕПЕЛЯВОСТЬ</small></article>
+            <article class="help-module panel"><span>05</span><div class="help-module-icon">⇣</div><h3>Compressor</h3><p>Выравнивает громкие и тихие слова. Threshold — начало работы, Ratio — сила сжатия, Makeup возвращает громкость.</p><small>ДЛЯ РЕЧИ: GR 3–6 dB</small></article>
+            <article class="help-module panel"><span>06</span><div class="help-module-icon">✦</div><h3>Voice Forge</h3><p>Меняет высоту и характер голоса. Mix смешивает эффект с оригиналом, Drive добавляет плотность, Robot создаёт синтетический тон.</p><small>ЭКСПЕРИМЕНТАЛЬНО · ±5 ST БЕЗОПАСНЕЕ</small></article>
+            <article class="help-module panel"><span>07</span><div class="help-module-icon">≈</div><h3>FX Sends</h3><p>Reverb добавляет пространство, Delay — повтор с заданным временем. Для обычной речи достаточно очень малого количества.</p><small>СТРИМ: REV 0–6% · DLY 0%</small></article>
+            <article class="help-module panel"><span>08</span><div class="help-module-icon">◆</div><h3>Master</h3><p>Финальный уровень после обработки. Защитный лимитер всегда стоит последним и сдерживает опасные пики.</p><small>НЕ КОМПЕНСИРУЙТЕ ИМ ПЛОХОЙ ВХОД</small></article>
+          </div>
+
+          <div class="help-detail-grid">
+            <section class="help-detail panel">
+              <header><span>FIFINE</span><h3>Профили микрофонов</h3></header>
+              <p>Профили учитывают тип капсюля и общий характер модели. AM8 Natural контролирует басовитую подачу; AM6 Chat Focus мягко работает вместе со встроенным dual-mic denoise. После выбора всегда калибруйте комнату.</p>
+              <ul><li>Динамические AM8/K688/K658/Tank3 — ближе ко рту, обычно меньше комнаты.</li><li>Конденсаторные AM6/A6/A8/K669B/T669 — чувствительнее к отражениям и клавиатуре.</li><li>При XLR функции RGB и сенсорного mute самого AM8 могут быть недоступны — это свойство микрофона.</li></ul>
+            </section>
+            <section class="help-detail panel">
+              <header><span>MONITOR</span><h3>Мониторинг и запись</h3></header>
+              <p>«Наушники» отправляют обработанный сигнал на устройство вывода. Используйте только наушники: колонки могут вызвать громкую обратную связь. Переключатель специально выключается после перезапуска и смены устройства.</p>
+              <ul><li>«Запись» сохраняет обработанный WebM/Opus-файл для сравнения.</li><li>Запись становится доступна после запуска аудиодвижка.</li><li>Системный виртуальный микрофон в этой бете ещё не создаётся.</li></ul>
+            </section>
+            <section class="help-detail panel">
+              <header><span>VOICE FX</span><h3>Режимы голоса</h3></header>
+              <p>Natural оставляет естественный тембр, Deep понижает высоту, Anime повышает её, Robot добавляет кольцевую модуляцию, Radio имитирует узкополосный переговорный тракт.</p>
+              <ul><li>Сильный Pitch может добавить 20–45 мс задержки и артефакты.</li><li>Начните с Mix 40–70%, если 100% звучит неестественно.</li><li>Сравнивайте режимы короткой записью, а не только мониторингом.</li></ul>
+            </section>
+            <section class="help-detail panel">
+              <header><span>TROUBLESHOOT</span><h3>Если звук не нравится</h3></header>
+              <p>Меняйте только один параметр за раз и каждый раз сравнивайте одинаковую фразу. Это быстрее приводит к понятному результату.</p>
+              <ul><li>Обрезаются слова → снизьте Gate Threshold или ослабьте Floor.</li><li>Гул/удары → поднимите HPF. Глухо → верните «Воздух» и De-Esser.</li><li>Слышна комната → поднесите микрофон ближе и уменьшите Trim.</li><li>Качает громкость → ослабьте Compressor Ratio или поднимите Threshold.</li></ul>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" data-view="settings">
+          <div class="view-heading"><div><p class="eyebrow">APPEARANCE & SYSTEM</p><h2>Настройки</h2></div><span class="version-label" id="versionLabel">v0.1.0-beta.1 · EXPERIMENTAL</span></div>
+          <div class="settings-grid">
+            <section class="settings-card panel settings-card--wide"><header><div><small>ВНЕШНИЙ ВИД</small><h3>Темы интерфейса</h3></div></header>
+              <div class="theme-grid">
+                <button type="button" class="theme-card is-active" data-theme-choice="sakura"><i class="theme-preview theme-preview--sakura"><b></b><span></span></i><strong>Sakura Pulse</strong><small>Неон · фиолетовый</small></button>
+                <button type="button" class="theme-card" data-theme-choice="midnight"><i class="theme-preview theme-preview--midnight"><b></b><span></span></i><strong>Midnight Rack</strong><small>Строгий · синий</small></button>
+                <button type="button" class="theme-card" data-theme-choice="polar"><i class="theme-preview theme-preview--polar"><b></b><span></span></i><strong>Polar Light</strong><small>Светлый · бирюза</small></button>
+              </div>
+            </section>
+            <section class="settings-card panel"><header><div><small>ПЕРСОНАЖ</small><h3>Anime mode</h3></div><label class="switch-control"><input type="checkbox" id="animeToggle" checked /><i></i></label></header><p>Показывать Мико на главном экране. Выключение полностью убирает иллюстрацию и освобождает пространство.</p></section>
+            <section class="settings-card panel"><header><div><small>ДВИЖЕНИЕ</small><h3>Анимации</h3></div><label class="switch-control"><input type="checkbox" id="motionToggle" checked /><i></i></label></header><p>Плавные спектры, подсветка и декоративное движение. Системная настройка reduced motion всегда имеет приоритет.</p></section>
+            <section class="settings-card panel"><header><div><small>ЗВУК ИНТЕРФЕЙСА</small><h3>Startup chime</h3></div><label class="switch-control"><input type="checkbox" id="soundToggle" checked /><i></i></label></header><p>Короткий оригинальный сигнал при запуске студии. Не влияет на микрофон, мониторинг и системную громкость.</p></section>
+            <section class="settings-card panel settings-card--wide"><header><div><small>АУДИО</small><h3>Поведение мониторинга</h3></div></header><div class="setting-row"><div><strong>Защита от обратной связи</strong><p>Мониторинг всегда выключен при запуске и смене устройства.</p></div><span class="locked-chip">ВСЕГДА</span></div><div class="setting-row"><div><strong>Чистый захват</strong><p>VoxMiko отключает AGC, echo cancellation и системный denoise, затем применяет собственное адаптивное Noise Reduction в контролируемой цепочке.</p></div><span class="locked-chip">RAW + NR</span></div></section>
+            <section class="settings-card panel settings-card--wide beta-notice"><header><div><small>0.1.0 BETA</small><h3>Экспериментальный билд</h3></div><span class="beta-chip">TEST BUILD</span></header><p>Проверяйте звук короткой записью перед стримом. Pitch/Robot могут давать артефакты; системный виртуальный микрофон пока не входит в сборку. Используйте наушники при включённом мониторинге.</p></section>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="calibrationDialog" class="calibration-dialog">
+      <div class="calibration-content">
+        <button type="button" class="dialog-close" id="closeCalibration" aria-label="Закрыть">×</button>
+        <p class="eyebrow">ROOM & VOICE SCAN</p><h2 id="calibrationTitle">Калибровка AM8</h2>
+        <div class="calibration-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"></circle><circle id="calibrationProgress" cx="60" cy="60" r="52"></circle></svg><strong id="calibrationCountdown">1</strong><span id="calibrationUnit">ШАГ</span></div>
+        <p id="calibrationInstruction">Сначала измерим шум комнаты. Не говорите и не трогайте стол.</p>
+        <div class="calibration-steps"><span class="is-active">1. Тишина</span><span>2. Речь</span><span>3. Готово</span></div>
+        <button type="button" class="button button--primary" id="startCalibration">Начать сканирование</button>
+      </div>
+    </dialog>
+
+    <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
